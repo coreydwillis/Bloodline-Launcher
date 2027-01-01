@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from launcher import adapter
 
 
@@ -23,7 +24,8 @@ class AdapterTests(unittest.TestCase):
 
     def test_protocol(self):
         self.assertFalse(adapter.handle("detect_game", {})["ok"])
-        self.assertEqual(self.call("detect_game")["result"]["candidates"], [])
+        with patch.object(adapter.game_discovery, "registered_locations", return_value=[]):
+            self.assertEqual(self.call("detect_game")["result"]["candidates"], [])
 
 
 if __name__ == "__main__":

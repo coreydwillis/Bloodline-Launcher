@@ -1,8 +1,9 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from launcher import adapter, sui_config
+from launcher import adapter, fix_manager, sui_config
 
 
 class SuiConfigTests(unittest.TestCase):
@@ -57,6 +58,9 @@ class SuiConfigTests(unittest.TestCase):
         self.assertIn(previous, [p.read_bytes() for p in (self.data / "sui-config-backups").glob("*.ini")])
 
     def test_adapter_round_trip(self):
+        pin = patch.object(fix_manager, "SUI_DLL_SHA256", fix_manager.digest(b"fixture"))
+        pin.start()
+        self.addCleanup(pin.stop)
         base = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
         result = adapter.handle("on_setting_changed", {
             **base, "hook": "on_setting_changed",
@@ -65,6 +69,20 @@ class SuiConfigTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         result = adapter.handle("read_settings", {**base, "hook": "read_settings"})
         self.assertFalse(result["result"]["settings"]["sui.alt_tab"])
+
+    def test_adapter_preserves_unverified_proxy_and_config(self):
+        base = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
+        result = adapter.handle("read_settings", {**base, "hook": "read_settings"})
+        self.assertEqual(result["result"]["settings"], {})
+        result = adapter.handle("on_setting_changed", {
+            **base, "hook": "on_setting_changed",
+            "payload": {"settingKey": "sui.gamma", "value": 1.5}})
+        self.assertFalse(result["ok"])
+        result = adapter.handle("run_action", {
+            **base, "hook": "run_action", "payload": {"actionId": "preset_classic"}})
+        self.assertFalse(result["ok"])
+        self.assertEqual(self.ini.read_bytes(), self.original)
+        self.assertFalse(self.data.exists())
 
 
 if __name__ == "__main__":

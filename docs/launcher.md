@@ -29,6 +29,8 @@ The build requires the same Visual Studio tools as the developer build, plus int
 
 Select an installed game folder in Game. The Home page recommends Sui's Fix and links directly to Compatibility. It addresses the reported desktop/taskbar disruption and path issues.
 
+Windows discovery also checks Bloodline uninstall registrations and the `Bloodline.exe` App Paths entry in both registry views. It only returns existing folders containing the executable. Portable copies can be selected manually. Discovery reads the registry without changing it.
+
 The Compatibility page accepts the Release directory from [Sui's Fix](https://github.com/SuiMachine/Bloodline-Sui-Fix) at commit `cff765d67da3bcd66254a170c711d49001eb1fd7`. The installer checks both files against pinned SHA-256 hashes, normalizing INI line endings for Git checkouts, and refuses existing `dinput8` files. It also requires the inspected Polish executable fingerprint because the upstream hooks use build-specific addresses. It never downloads or executes the proxy during installation.
 
 To obtain the pinned source checkout for local development:
@@ -43,6 +45,8 @@ Choose `local-sui-fix/Release` in the source folder picker. Sui's README lists t
 For an extracted Polish copy, follow the [portable Sui build](playtest.md). Select `local-build/portable-release` and choose **Install experimental portable fix**. The game must launch with its own folder as the working directory. The adapter supplies this directory to Psylaunch.
 
 The launcher can remove its own installation when the proxy still matches the recorded hash. The current INI is backed up in launcher data before removal. Installation and removal leave unmanaged proxy files alone. Recover interrupted fix removes verified files from an interrupted installation or completes an interrupted removal. Unexpected file changes stop recovery. The settings editor supports aspect dimensions, display mode suppression, folder creation fixes, mouse timing, sensitivity, alt-tab, caching and gamma. It preserves comments and backs up each previous configuration before an atomic replacement.
+
+Settings and presets require a verified pinned or managed portable proxy. An unrecognized `dinput8.dll` leaves its configuration untouched.
 
 The upstream build reports Polish-only testing. The launcher recognizes the inspected Polish executable by hash and warns before launching without the fix or with unverified proxy files. Other executable builds can still launch without the managed fix. No full gameplay test has been performed. Close the game before editing settings or installing a fix. Installation requires write access to the selected game folder.
 

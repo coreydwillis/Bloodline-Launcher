@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 if __package__:
-    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay
+    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery
 else:
     import sui_config
     import fix_manager
@@ -13,6 +13,7 @@ else:
     import save_backup
     import runtime_inspect
     import music_overlay
+    import game_discovery
 
 
 def response(result):
@@ -34,14 +35,21 @@ def find_executable(folder):
                  if p.is_file() and p.name.casefold() == "bloodline.exe"), None)
 
 
+def require_verified_sui(request):
+    if fix_manager.status(request.get("gameDir"), request.get("dataDir")) not in ("pinned", "portable"):
+        raise ValueError("Install a verified Sui's Fix before changing its settings. Existing proxies are left untouched.")
+
+
 def handle(hook, request):
     if not isinstance(request, dict) or request.get("protocolVersion") != 1:
         return error("unsupported_protocol", "Expected protocol version 1.")
     if request.get("hook") != hook:
         return error("hook_mismatch", "The requested hook does not match.")
+    if any(request.get(key) is not None and not isinstance(request[key], dict)
+           for key in ("settings", "payload")):
+        return error("invalid_request", "Settings and payload must be objects.")
     if hook == "detect_game":
-        # No reliable registry or installation paths have been established.
-        return response({"candidates": []})
+        return response({"candidates": game_discovery.candidates(game_discovery.registered_locations())})
     if hook == "verify_edition":
         exe = find_executable(request.get("gameDir"))
         edition = fix_manager.edition(exe)
@@ -55,6 +63,7 @@ def handle(hook, request):
         })
     if hook == "read_settings":
         try:
+            require_verified_sui(request)
             _, _, values, _ = sui_config.load(request.get("gameDir"))
         except (ValueError, OSError, TypeError):
             values = {}
@@ -62,6 +71,7 @@ def handle(hook, request):
     if hook == "on_setting_changed":
         payload = request.get("payload") or {}
         try:
+            require_verified_sui(request)
             if (payload.get("settingKey") == "sui.fix_paths" and payload.get("value") is False
                     and fix_manager.status(request.get("gameDir"), request.get("dataDir")) == "portable"):
                 raise ValueError("The portable fix requires folder creation fixes to remain enabled.")
@@ -89,6 +99,7 @@ def handle(hook, request):
                 fix_manager.recover(request.get("gameDir"), request.get("dataDir"))
                 message = "Interrupted fix operation recovered. Configuration was backed up."
             elif action in ("preset_widescreen", "preset_classic", "preset_defaults"):
+                require_verified_sui(request)
                 sui_config.apply_preset(request.get("gameDir"), request.get("dataDir"),
                                         action.removeprefix("preset_"))
                 message = "Sui's Fix preset applied. The previous configuration was backed up."
