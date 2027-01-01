@@ -24,7 +24,7 @@ Selected logical file contents were also compared using SHA-256, reading 2048-by
 | DATA1.CAB | `9b0965226b68e9d0217b5cf2ee7fe55cf4c1f4e01ccd9a50afc99da7a121b016` |
 | SETUP.EXE | `a5788939a2c928a1a9458aefb161e795a64b1c14b2ec8343035b8fd40850a503` |
 
-These matching installer files suggest the English-labelled set may use the same Polish payload. Other files and the full images have not been compared. No installation or playtest has been performed.
+These matching installer files suggest the English-labelled set may use the same Polish payload. Other files and the full images have not been compared. The Polish payload was later extracted for an [isolated startup test](playtest.md).
 
 The separate subtitle map fix contains `mapa_17.tsf` and `mapa_33.tsf`. Check their compatibility before applying them.
 
@@ -34,6 +34,6 @@ The Polish MSI was copied into an ignored local inspection directory and queried
 
 ## Next inspection
 
-The executable was subsequently extracted from the verified Polish CAB into a temporary folder for read-only inspection. Its SHA-256 is `d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6`. It is a 32-bit PE with preferred image base `0x400000`. The launcher uses this fingerprint to gate installation of Sui's build-specific hooks. The executable was not run.
+The executable was subsequently extracted from the verified Polish CAB into a temporary folder for read-only inspection. Its SHA-256 is `d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6`. It is a 32-bit PE with preferred image base `0x400000`. The launcher uses this fingerprint to gate installation of Sui's build-specific hooks. A later isolated startup test reached the main menu with the portable Sui fix.
 
 Read ISO directory trees with the inventory tool. For MDF/MDS use a trusted compatible reader on copies and record track layout. Hash discs and installed executables locally, compare clean versus modified builds, and record installer behavior. Do not publish disc images, binaries, dialogue, textures or audio. The source archive labels and file counts do not establish successful installation or playability.
