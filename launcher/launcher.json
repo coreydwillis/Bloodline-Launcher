@@ -172,6 +172,34 @@
           ]
         },
         {
+          "id": "sui_presets",
+          "titleKey": "section.presets",
+          "controls": [
+            {
+              "id": "preset_widescreen",
+              "type": "action_row",
+              "titleKey": "preset.widescreen",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_widescreen"
+            },
+            {
+              "id": "preset_classic",
+              "type": "action_row",
+              "titleKey": "preset.classic",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_classic"
+            },
+            {
+              "id": "preset_defaults",
+              "type": "action_row",
+              "titleKey": "preset.defaults",
+              "subtitleKey": "preset.defaults.help",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_defaults"
+            }
+          ]
+        },
+        {
           "id": "sui",
           "titleKey": "section.compat",
           "subtitleKey": "section.compat.help",

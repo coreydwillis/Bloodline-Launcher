@@ -42,6 +42,20 @@ class SuiConfigTests(unittest.TestCase):
             sui_config.update(self.game, self.data, "sui.gamma", 1.5)
         self.assertEqual(self.ini.read_bytes(), self.original)
 
+    def test_preset_is_atomic_and_preserves_other_settings(self):
+        sui_config.update(self.game, self.data, "sui.gamma", 1.5)
+        previous = self.ini.read_bytes()
+        with self.assertRaises(ValueError):
+            sui_config.update_many(self.game, self.data, {"sui.width": 1024, "sui.height": -1})
+        self.assertEqual(self.ini.read_bytes(), previous)
+        sui_config.apply_preset(self.game, self.data, "classic")
+        values = sui_config.load(self.game)[2]
+        self.assertEqual((values["sui.width"], values["sui.height"], values["sui.gamma"]), (1024, 768, 1.5))
+        self.assertIn(b" ; keep\r\n", self.ini.read_bytes())
+        sui_config.apply_preset(self.game, self.data, "defaults")
+        self.assertEqual(sui_config.load(self.game)[2]["sui.gamma"], 1.0)
+        self.assertIn(previous, [p.read_bytes() for p in (self.data / "sui-config-backups").glob("*.ini")])
+
     def test_adapter_round_trip(self):
         base = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
         result = adapter.handle("on_setting_changed", {

@@ -57,9 +57,9 @@ def load(game_dir):
     return ini, data, values, spans
 
 
-def update(game_dir, data_dir, key, value):
-    if key not in SETTINGS or not data_dir:
-        raise ValueError("Unknown setting or missing launcher data directory.")
+def encode_value(key, value):
+    if key not in SETTINGS:
+        raise ValueError("Unknown setting.")
     kind = SETTINGS[key][1]
     if kind == "bool":
         if not isinstance(value, bool):
@@ -73,9 +73,36 @@ def update(game_dir, data_dir, key, value):
         if isinstance(value, bool) or not isinstance(value, (float, int)) or not 0.1 <= value <= 10:
             raise ValueError("Numeric setting must be between 0.1 and 10.")
         encoded = format(value, ".4g").encode("ascii")
+    return encoded
+
+
+PRESETS = {
+    "widescreen": {"sui.width": 1920, "sui.height": 1080},
+    "classic": {"sui.width": 1024, "sui.height": 768},
+    "defaults": {key: bool(default) if kind == "bool" else default
+                 for key, (_, kind, default) in SETTINGS.items()},
+}
+
+
+def update(game_dir, data_dir, key, value):
+    update_many(game_dir, data_dir, {key: value})
+
+
+def apply_preset(game_dir, data_dir, preset):
+    if preset not in PRESETS:
+        raise ValueError("Unknown preset.")
+    update_many(game_dir, data_dir, PRESETS[preset])
+
+
+def update_many(game_dir, data_dir, changes):
+    if not data_dir:
+        raise ValueError("Missing launcher data directory.")
+    encoded = {key: encode_value(key, value) for key, value in changes.items()}
     ini, original, _, spans = load(game_dir)
-    start, end = spans[key]
-    changed = original[:start] + encoded + original[end:]
+    changed = original
+    for key in sorted(encoded, key=lambda k: spans[k][0], reverse=True):
+        start, end = spans[key]
+        changed = changed[:start] + encoded[key] + changed[end:]
     if changed == original:
         return
     backup_dir = Path(data_dir) / "sui-config-backups"

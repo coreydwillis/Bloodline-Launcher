@@ -85,6 +85,10 @@ def handle(hook, request):
             elif action == "recover_sui":
                 fix_manager.recover(request.get("gameDir"), request.get("dataDir"))
                 message = "Interrupted fix operation recovered. Configuration was backed up."
+            elif action in ("preset_widescreen", "preset_classic", "preset_defaults"):
+                sui_config.apply_preset(request.get("gameDir"), request.get("dataDir"),
+                                        action.removeprefix("preset_"))
+                message = "Sui's Fix preset applied. The previous configuration was backed up."
             elif action == "preview_text":
                 source = (request.get("settings") or {}).get("text_source")
                 _, entries = text_overlay.plan(request.get("gameDir"), source)
