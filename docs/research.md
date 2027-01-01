@@ -19,7 +19,7 @@ GitHub repository searches for `bloodline zima`, `bloodline TOSH`, `bloodline de
 
 The Sui project is a binary compatibility hook layer. It supplies useful evidence and fixes but does not recover the game engine source. The current plan uses the original executable, with a separately tracked investigation into portability and source recovery.
 
-The [bloodlines-decomp research repository](https://github.com/coreydwillis/bloodlines-decomp) tracks source recovery for Zima’s Bloodline. It begins with a PE inventory, a verified Polish fingerprint and a staged recovery plan. Native builds remain a research goal.
+The [Bloodline-Decomp research repository](https://github.com/coreydwillis/Bloodline-Decomp) tracks source recovery for Zima’s Bloodline. It begins with a PE inventory, a verified Polish fingerprint and a staged recovery plan. Native builds remain a research goal.
 
 Framework references include [Psylaunch](https://github.com/coreydwillis/Psylaunch), [Brain Tumbler](https://github.com/coreydwillis/brain-tumbler), and [PsyNet UI](https://github.com/coreydwillis/psynet-ui). Psylaunch provides the pre-game shell and adapter contract. PsyNet UI provides the in-game core and single-player menu support. The [headless preview](psynet-ui.md) exercises its C++ API.
 
