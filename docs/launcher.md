@@ -15,6 +15,8 @@ git -C local-psylaunch checkout 951c461bf25f576f5d6a892ae25ee70efa3417fc
 
 The build validates the manifest, builds the framework's Windows shell and checks its UI tree. `-Run` opens the launcher. Use `-FrameworkPath` for an existing checkout. The developer adapter requires Python.
 
+Settings search includes keywords for compatibility, display, input, language, audio and save actions. After building the shell, run `.\tools\Test-LauncherSearch.ps1` to check searches against the real Psylaunch search engine.
+
 ## Build a release folder
 
 ```powershell

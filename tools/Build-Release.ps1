@@ -31,6 +31,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not install pinned packaging dependencie
 if ($LASTEXITCODE -ne 0) { throw 'Manifest validation failed.' }
 & (Join-Path $framework 'platforms/windows/build.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Psylaunch build failed.' }
+& (Join-Path $PSScriptRoot 'Test-LauncherSearch.ps1') -FrameworkPath $framework
+if ($LASTEXITCODE -ne 0) { throw 'Launcher search verification failed.' }
 
 & $python -m PyInstaller --noconfirm --onedir --name BloodlineAdapter --paths (Join-Path $root 'launcher') --distpath (Join-Path $work 'dist') --workpath (Join-Path $work 'build') --specpath $work (Join-Path $root 'launcher/adapter.py')
 if ($LASTEXITCODE -ne 0) { throw 'Adapter build failed.' }

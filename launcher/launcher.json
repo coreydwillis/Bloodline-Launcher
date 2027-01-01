@@ -114,6 +114,7 @@
             {
               "id": "diagnose_game",
               "type": "action_row",
+              "keywords": ["troubleshoot", "errors", "dll", "crash", "log", "report"],
               "titleKey": "action.diagnose",
               "subtitleKey": "action.diagnose.help",
               "buttonLabelKey": "action.diagnose.button",
@@ -137,6 +138,7 @@
             {
               "id": "fix_source",
               "type": "path_picker",
+              "keywords": ["Sui", "proxy", "dinput8", "release"],
               "pickerMode": "directory",
               "titleKey": "control.fix_source.title",
               "subtitleKey": "control.fix_source.subtitle",
@@ -156,6 +158,7 @@
             {
               "id": "install_portable_sui",
               "type": "action_row",
+              "keywords": ["extracted", "portable", "Sui", "installation check"],
               "titleKey": "control.install_portable.title",
               "subtitleKey": "control.install_portable.subtitle",
               "buttonLabelKey": "control.install.button",
@@ -186,6 +189,7 @@
             {
               "id": "preset_widescreen",
               "type": "action_row",
+              "keywords": ["widescreen", "16 9", "aspect ratio"],
               "titleKey": "preset.widescreen",
               "buttonLabelKey": "preset.apply",
               "actionId": "preset_widescreen"
@@ -193,6 +197,7 @@
             {
               "id": "preset_classic",
               "type": "action_row",
+              "keywords": ["4 3", "aspect ratio", "standard screen"],
               "titleKey": "preset.classic",
               "buttonLabelKey": "preset.apply",
               "actionId": "preset_classic"
@@ -215,6 +220,7 @@
             {
               "id": "height",
               "type": "number",
+              "keywords": ["resolution", "vertical", "aspect ratio", "pixels"],
               "titleKey": "control.height.title",
               "subtitleKey": "control.height.subtitle",
               "default": 1080,
@@ -230,6 +236,7 @@
             {
               "id": "width",
               "type": "number",
+              "keywords": ["resolution", "horizontal", "aspect ratio", "pixels"],
               "titleKey": "control.width.title",
               "subtitleKey": "control.width.subtitle",
               "default": 1920,
@@ -245,6 +252,7 @@
             {
               "id": "suppress_resolution",
               "type": "toggle",
+              "keywords": ["display mode", "desktop", "fullscreen", "resolution"],
               "titleKey": "control.suppress_resolution.title",
               "subtitleKey": "control.suppress_resolution.subtitle",
               "default": true,
@@ -257,6 +265,7 @@
             {
               "id": "fix_paths",
               "type": "toggle",
+              "keywords": ["folders", "filesystem", "installation", "path"],
               "titleKey": "control.fix_paths.title",
               "subtitleKey": "control.fix_paths.subtitle",
               "default": true,
@@ -269,6 +278,7 @@
             {
               "id": "fix_mouse",
               "type": "toggle",
+              "keywords": ["input", "mouse", "fps", "frame rate", "camera"],
               "titleKey": "control.fix_mouse.title",
               "subtitleKey": "control.fix_mouse.subtitle",
               "default": true,
@@ -281,6 +291,7 @@
             {
               "id": "alt_tab",
               "type": "toggle",
+              "keywords": ["focus", "switch windows", "alt tab"],
               "titleKey": "control.alt_tab.title",
               "subtitleKey": "control.alt_tab.subtitle",
               "default": true,
@@ -293,6 +304,7 @@
             {
               "id": "cache",
               "type": "toggle",
+              "keywords": ["loading", "performance", "resources", "paths"],
               "titleKey": "control.cache.title",
               "subtitleKey": "control.cache.subtitle",
               "default": true,
@@ -305,6 +317,7 @@
             {
               "id": "gamma",
               "type": "slider",
+              "keywords": ["brightness", "light", "dark", "display"],
               "titleKey": "control.gamma.title",
               "subtitleKey": "control.gamma.subtitle",
               "default": 1.0,
@@ -320,6 +333,7 @@
             {
               "id": "sensitivity",
               "type": "slider",
+              "keywords": ["mouse speed", "camera", "input"],
               "titleKey": "control.sensitivity.title",
               "subtitleKey": "control.sensitivity.subtitle",
               "default": 1.0,
@@ -358,6 +372,7 @@
             {
               "id": "text_source",
               "type": "path_picker",
+              "keywords": ["English", "translation", "localization", "subtitles"],
               "pickerMode": "directory",
               "titleKey": "control.text_source.title",
               "subtitleKey": "control.text_source.subtitle",
@@ -416,6 +431,7 @@
             {
               "id": "music_source",
               "type": "path_picker",
+              "keywords": ["audio", "volume", "quieter music", "sound"],
               "pickerMode": "directory",
               "titleKey": "control.music_source",
               "subtitleKey": "control.music_source.help",
@@ -471,6 +487,7 @@
             {
               "id": "backup_saves",
               "type": "action_row",
+              "keywords": ["save games", "backup", "snapshot", "configuration"],
               "titleKey": "action.backup_saves",
               "buttonLabelKey": "action.backup_button",
               "actionId": "backup_saves"
@@ -478,6 +495,7 @@
             {
               "id": "snapshot_source",
               "type": "path_picker",
+              "keywords": ["restore", "save games", "backup", "snapshot"],
               "pickerMode": "directory",
               "titleKey": "control.snapshot_source",
               "subtitleKey": "control.snapshot_source.help",
