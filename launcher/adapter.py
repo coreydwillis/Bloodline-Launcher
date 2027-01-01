@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Experimental read-only Psylaunch protocol adapter for Bloodline."""
+"""Psylaunch protocol adapter for Bloodline."""
 import argparse
 import json
 from pathlib import Path
@@ -41,10 +41,12 @@ def handle(hook, request):
         return response({"candidates": []})
     if hook == "verify_edition":
         exe = find_executable(request.get("gameDir"))
+        edition = fix_manager.edition(exe)
         return response({
             "status": "unknown" if exe else "unsupported",
-            "editionId": None,
-            "summary": ("Executable found. Edition has not been verified."
+            "editionId": edition,
+            "summary": ("Matches the Polish MSI executable. Gameplay remains untested."
+                        if edition else "Executable found. Edition has not been verified."
                         if exe else "Select an installed Bloodline game folder."),
             "missingFiles": [] if exe else ["Bloodline.exe"],
         })
@@ -103,9 +105,17 @@ def handle(hook, request):
         exe = find_executable(request.get("gameDir"))
         if not exe:
             return error("missing_executable", "Bloodline.exe was not found.")
+        warnings = []
+        fix_status = fix_manager.status(exe.parent)
+        if fix_status == "missing":
+            warnings.append("Sui's Fix is missing. Set it up in Compatibility for recommended desktop and path fixes.")
+        elif fix_status == "unverified":
+            warnings.append("The existing dinput8 files could not be verified as the pinned Sui's Fix. Check Compatibility before launching.")
+        if fix_status == "pinned" and not fix_manager.edition(exe):
+            warnings.append("Sui's Fix is present with an unverified executable. Its hooks are build-specific.")
         return response({"executable": str(exe.resolve()), "args": [],
                          "cwd": str(exe.parent.resolve()), "env": {},
-                         "preflightWarnings": ["Edition is unverified."]})
+                         "preflightWarnings": warnings})
     return error("unknown_hook", "This hook is not implemented.")
 
 

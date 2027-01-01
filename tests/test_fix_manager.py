@@ -15,7 +15,11 @@ class FixManagerTests(unittest.TestCase):
         self.game, self.source, self.data = root / "game", root / "source", root / "data"
         self.game.mkdir()
         self.source.mkdir()
-        (self.game / "Bloodline.exe").write_bytes(b"test marker")
+        executable = b"test marker"
+        (self.game / "Bloodline.exe").write_bytes(executable)
+        edition = patch.object(fix_manager, "POLISH_EXE_SHA256", fix_manager.digest(executable))
+        edition.start()
+        self.addCleanup(edition.stop)
         self.dll = b"synthetic proxy"
         pin = patch.object(fix_manager, "SUI_DLL_SHA256", fix_manager.digest(self.dll))
         pin.start()
@@ -50,6 +54,19 @@ class FixManagerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.install_fixture()
         self.assertEqual(target.read_bytes(), b"existing mod")
+
+    def test_reject_unverified_game_build(self):
+        (self.game / "Bloodline.exe").write_bytes(b"another edition")
+        with self.assertRaisesRegex(ValueError, "build-specific"):
+            self.install_fixture()
+        self.assertFalse((self.game / "dinput8.dll").exists())
+
+    def test_fix_status(self):
+        self.assertEqual(fix_manager.status(self.game), "missing")
+        self.install_fixture()
+        self.assertEqual(fix_manager.status(self.game), "pinned")
+        (self.game / "dinput8.dll").write_bytes(b"other proxy")
+        self.assertEqual(fix_manager.status(self.game), "unverified")
 
     def test_crlf_checkout_is_accepted(self):
         (self.source / "dinput8.ini").write_bytes(self.ini.replace(b"\n", b"\r\n"))

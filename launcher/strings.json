@@ -61,6 +61,9 @@
     "control.recover_text.button": "Recover",
     "control.recover_fix.title": "Recover interrupted fix",
     "control.recover_fix.subtitle": "Remove verified files left by an interrupted install or removal.",
-    "control.recover_fix.button": "Recover"
+    "control.recover_fix.button": "Recover",
+    "home.sui.title": "Set up Sui's Fix",
+    "home.sui.subtitle": "Recommended first step for desktop, path and input compatibility.",
+    "home.sui.badge": "Recommended"
   }
 }

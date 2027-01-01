@@ -71,7 +71,23 @@
     "launchModes": [
       "default"
     ],
-    "rows": []
+    "rows": [
+      {
+        "id": "sui_setup",
+        "titleKey": "home.sui.title",
+        "subtitleKey": "home.sui.subtitle",
+        "badgeKey": "home.sui.badge",
+        "icon": "settings",
+        "action": {
+          "kind": "open_tab",
+          "target": "compat"
+        },
+        "platforms": [
+          "windows"
+        ],
+        "platformReason": "Sui's Fix is a Windows dinput8 proxy."
+      }
+    ]
   },
   "tabs": [
     {
@@ -274,7 +290,11 @@
             }
           ]
         }
-      ]
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "platformReason": "Sui's Fix uses a Windows dinput8 proxy."
     },
     {
       "id": "language",

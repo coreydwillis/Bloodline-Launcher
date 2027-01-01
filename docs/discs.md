@@ -34,4 +34,6 @@ The Polish MSI was copied into an ignored local inspection directory and queried
 
 ## Next inspection
 
+The executable was subsequently extracted from the verified Polish CAB into a temporary folder for read-only inspection. Its SHA-256 is `d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6`. It is a 32-bit PE with preferred image base `0x400000`. The launcher uses this fingerprint to gate installation of Sui's build-specific hooks. The executable was not run.
+
 Read ISO directory trees with the inventory tool. For MDF/MDS use a trusted compatible reader on copies and record track layout. Hash discs and installed executables locally, compare clean versus modified builds, and record installer behavior. Do not publish disc images, binaries, dialogue, textures or audio. The source archive labels and file counts do not establish successful installation or playability.

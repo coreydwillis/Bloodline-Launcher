@@ -12,15 +12,48 @@ else:
 
 SUI_DLL_SHA256 = "475865a8396856802e1bedee528486fbc88d0abc3d9aa35d2cd6bf47dc647b01"
 SUI_INI_SHA256 = "4225caaafeb3eaefa6f0680de7fd2b5dff9b66583673c0160533299099b9addf"
+POLISH_EXE_SHA256 = "d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6"
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def edition(executable):
+    if not executable:
+        return None
+    path = Path(executable)
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 67108864:
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1048576), b""):
+            h.update(chunk)
+    return "polish_1000000" if h.hexdigest() == POLISH_EXE_SHA256 else None
+
+
 def record_path(game, data_dir):
     key = digest(str(game.resolve()).casefold().encode("utf-8"))
     return Path(data_dir) / "managed-fixes" / (key + ".json")
+
+
+def status(game_dir):
+    """Identify the pinned fix without modifying an installation."""
+    if not game_dir:
+        return "missing"
+    game = Path(game_dir)
+    dll, ini = game / "dinput8.dll", game / "dinput8.ini"
+    if not dll.exists() and not ini.exists():
+        return "missing"
+    try:
+        if (dll.is_symlink() or ini.is_symlink() or not dll.is_file()
+                or dll.stat().st_size > 10485760
+                or digest(dll.read_bytes()) != SUI_DLL_SHA256):
+            return "unverified"
+        sui_config.load(game)
+    except (ValueError, OSError):
+        return "unverified"
+    return "pinned"
 
 
 def write_record(path, record):
@@ -58,8 +91,11 @@ def install(game_dir, source_dir, data_dir):
     if not game_dir or not source_dir or not data_dir:
         raise ValueError("Select a game folder and a Sui's Fix source folder first.")
     game, source = Path(game_dir).resolve(), Path(source_dir).resolve()
-    if not (game / "Bloodline.exe").is_file():
+    executable = game / "Bloodline.exe"
+    if not executable.is_file():
         raise ValueError("The selected game folder has no Bloodline.exe.")
+    if edition(executable) != "polish_1000000":
+        raise ValueError("Sui's Fix uses build-specific hooks. The executable must match the inspected Polish release.")
     record = record_path(game, data_dir)
     if record.exists():
         raise ValueError("A managed fix record already exists. Remove it through the launcher first.")
