@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import traceback
 if __package__:
     from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery, game_process, iso_install, media_discovery
 else:
@@ -94,7 +95,38 @@ def bundled_portable_source():
     return str(folder) if (folder / "portable-build.json").is_file() else None
 
 
-def handle(hook, request):
+def install_from_media(request, progress=None):
+    settings = request.get("settings") or {}
+    if not settings.get("iso_source"):
+        raise ValueError("Select an ISO or mounted BLOODLIN.MSI first.")
+    parent = standard_install_parent()
+    parent.mkdir(parents=True, exist_ok=True)
+    destination = iso_install.install_iso(settings["iso_source"], parent, progress) if progress else iso_install.install_iso(settings["iso_source"], parent)
+    if request.get("dataDir"):
+        try:
+            fix_manager.write_record(Path(request["dataDir"]) / "installed-game.json",
+                                     {"path": str(destination.resolve())})
+        except OSError:
+            pass
+    if progress:
+        progress(0.96, "Applying the bundled Sui compatibility fixes.", "Compatibility fixes")
+    source = bundled_portable_source()
+    message = f"Game installed and selected at {destination}."
+    if source:
+        try:
+            fix_manager.install(destination, source, request.get("dataDir"), portable=True)
+            message += " Compatibility fixes were enabled."
+        except (ValueError, OSError, TypeError):
+            if progress:
+                traceback.print_exc()
+            message += " Compatibility setup failed. Enable fixes in Compatibility."
+    else:
+        message += " Build or install the bundled compatibility layer before enabling fixes."
+    return response({"message": message, "refreshSettings": True,
+                     "selectedGameDir": str(destination.resolve())})
+
+
+def handle(hook, request, progress=None):
     if not isinstance(request, dict) or request.get("protocolVersion") != 1:
         return error("unsupported_protocol", "Expected protocol version 1.")
     if request.get("hook") != hook:
@@ -150,6 +182,9 @@ def handle(hook, request):
             message = str(exc) if isinstance(exc, ValueError) else "Could not update the configuration."
             return error("configuration_unavailable", message)
         return response({"applied": True, "message": "Configuration updated.", "needsRestart": True})
+    if hook == "prepare_install":
+        game_process.require_stopped()
+        return install_from_media(request, progress)
     if hook == "run_action":
         action = (request.get("payload") or {}).get("actionId")
         try:
@@ -167,28 +202,7 @@ def handle(hook, request):
                            f"Found {len(candidates)} candidate sources. Choose one with Browse."
                            if candidates else "No candidate sources found. Browse to an ISO or mounted BLOODLIN.MSI.")
             elif action == "install_iso":
-                settings = request.get("settings") or {}
-                if not settings.get("iso_source"):
-                    raise ValueError("Select an ISO or mounted BLOODLIN.MSI first.")
-                parent = standard_install_parent()
-                parent.mkdir(parents=True, exist_ok=True)
-                destination = iso_install.install_iso(settings.get("iso_source"), parent)
-                if request.get("dataDir"):
-                    try:
-                        fix_manager.write_record(Path(request["dataDir"]) / "installed-game.json",
-                                                 {"path": str(destination.resolve())})
-                    except OSError:
-                        pass
-                source = bundled_portable_source()
-                message = f"Game installed and selected at {destination}."
-                if source:
-                    try:
-                        fix_manager.install(destination, source, request.get("dataDir"), portable=True)
-                        message += " Compatibility fixes were enabled."
-                    except (ValueError, OSError, TypeError):
-                        message += " Compatibility setup failed. Enable fixes in Compatibility."
-                else:
-                    message += " Build or install the bundled compatibility layer before enabling fixes."
+                return install_from_media(request)
             elif action == "install_sui":
                 source = (request.get("settings") or {}).get("fix_source")
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"))
@@ -254,8 +268,6 @@ def handle(hook, request):
             message = str(exc) if isinstance(exc, ValueError) else "Could not complete the requested operation."
             return error("operation_unavailable", message)
         result = {"message": message, "refreshSettings": True}
-        if action == "install_iso":
-            result["selectedGameDir"] = str(destination.resolve())
         return response(result)
     if hook == "build_launch_plan":
         if request.get("platform") != "windows":
@@ -293,12 +305,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", required=True)
     args = parser.parse_args()
+    streaming = args.json == "prepare_install"
+
+    def progress(fraction, message, step):
+        print(json.dumps({"protocolVersion": 1, "event": "progress", "fraction": fraction,
+                          "message": message, "step": step}), flush=True)
+
     try:
         request = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
-        result = handle(args.json, request)
+        result = handle(args.json, request, progress if streaming else None)
     except (ValueError, OSError, TypeError) as exc:
-        result = error("invalid_request", "Could not read the selected game folder or request.")
-    print(json.dumps(result))
+        if streaming and not isinstance(exc, ValueError):
+            traceback.print_exc()
+        message = str(exc) if isinstance(exc, ValueError) else "Could not read the selected game folder or request."
+        result = error("operation_unavailable", message)
+    if streaming:
+        result["event"] = "done"
+    print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":

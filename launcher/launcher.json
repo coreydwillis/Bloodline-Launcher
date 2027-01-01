@@ -7,7 +7,7 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.4",
+    "version": "0.1.0-beta.5",
     "repository": "coreydwillis/Bloodline-Launcher",
     "license": "UNLICENSED",
     "links": {
@@ -82,10 +82,10 @@
         "id": "install_game",
         "titleKey": "home.install.title",
         "subtitleKey": "home.install.subtitle",
-        "icon": "settings",
+        "icon": "launch",
         "action": {
           "kind": "open_tab",
-          "target": "install"
+          "target": "game"
         },
         "platforms": [
           "windows"
@@ -93,19 +93,18 @@
         "platformReason": "The verified installer uses Windows Installer and SetupAPI."
       },
       {
-        "id": "sui_setup",
-        "titleKey": "home.sui.title",
-        "subtitleKey": "home.sui.subtitle",
-        "badgeKey": "home.sui.badge",
+        "id": "game_settings",
+        "titleKey": "home.settings.title",
+        "subtitleKey": "home.settings.subtitle",
         "icon": "settings",
         "action": {
           "kind": "open_tab",
-          "target": "compat"
+          "target": "display"
         },
         "platforms": [
           "windows"
         ],
-        "platformReason": "Sui's Fix is a Windows dinput8 proxy."
+        "platformReason": "These settings require the Windows compatibility fix."
       }
     ]
   },
@@ -113,9 +112,44 @@
     {
       "id": "game",
       "titleKey": "tab.game",
-      "icon": "settings",
+      "icon": "launch",
       "kind": "settings",
       "sections": [
+        {
+          "id": "iso_install",
+          "titleKey": "section.iso",
+          "subtitleKey": "section.iso.help",
+          "controls": [
+            {
+              "id": "iso_source",
+              "type": "path_picker",
+              "pickerMode": "file",
+              "titleKey": "control.iso_source",
+              "default": "",
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "install.iso_source",
+                "storage": "adapter_managed"
+              },
+              "subtitleKey": "control.iso_source.help"
+            },
+            {
+              "id": "rescan_media",
+              "type": "action_row",
+              "titleKey": "action.rescan_media",
+              "buttonLabelKey": "action.rescan_media.button",
+              "actionId": "rescan_media"
+            },
+            {
+              "id": "install_iso",
+              "type": "action_row",
+              "titleKey": "action.install_iso",
+              "buttonLabelKey": "action.install_iso.button",
+              "actionId": "prepare_install",
+              "subtitleKey": "action.install_iso.help"
+            }
+          ]
+        },
         {
           "id": "game",
           "titleKey": "section.game",
@@ -123,13 +157,6 @@
             {
               "id": "game_folder",
               "use": "std.game.install_location"
-            },
-            {
-              "id": "open_game",
-              "type": "action_row",
-              "titleKey": "action.open_game",
-              "buttonLabelKey": "action.open",
-              "builtinAction": "open_game_folder"
             },
             {
               "id": "diagnose_game",
@@ -148,49 +175,50 @@
               "actionId": "diagnose_game"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "install",
-      "titleKey": "tab.install",
-      "icon": "settings",
-      "kind": "settings",
-      "platforms": [
-        "windows"
-      ],
-      "platformReason": "The verified ISO extraction uses Windows Installer and SetupAPI.",
-      "sections": [
+        },
         {
-          "id": "iso_install",
-          "titleKey": "section.iso",
-          "subtitleKey": "section.iso.help",
+          "id": "save_snapshots",
+          "titleKey": "section.snapshots",
+          "subtitleKey": "section.snapshots.help",
           "controls": [
             {
-              "id": "iso_source",
+              "id": "backup_saves",
+              "type": "action_row",
+              "keywords": [
+                "save games",
+                "backup",
+                "snapshot",
+                "configuration"
+              ],
+              "titleKey": "action.backup_saves",
+              "buttonLabelKey": "action.backup_button",
+              "actionId": "backup_saves"
+            },
+            {
+              "id": "snapshot_source",
               "type": "path_picker",
-              "pickerMode": "file",
-              "titleKey": "control.iso_source",
+              "keywords": [
+                "restore",
+                "save games",
+                "backup",
+                "snapshot"
+              ],
+              "pickerMode": "directory",
+              "titleKey": "control.snapshot_source",
+              "subtitleKey": "control.snapshot_source.help",
               "default": "",
               "bind": {
-                "driver": "adapter",
-                "settingKey": "install.iso_source",
-                "storage": "adapter_managed"
+                "driver": "launcher_json",
+                "key": "saves.source"
               }
             },
             {
-              "id": "rescan_media",
+              "id": "restore_saves",
               "type": "action_row",
-              "titleKey": "action.rescan_media",
-              "buttonLabelKey": "action.rescan_media.button",
-              "actionId": "rescan_media"
-            },
-            {
-              "id": "install_iso",
-              "type": "action_row",
-              "titleKey": "action.install_iso",
-              "buttonLabelKey": "action.install_iso.button",
-              "actionId": "install_iso"
+              "titleKey": "action.restore_saves",
+              "subtitleKey": "action.restore_saves.help",
+              "buttonLabelKey": "action.restore_button",
+              "actionId": "restore_saves"
             }
           ]
         }
@@ -345,7 +373,7 @@
     {
       "id": "controls",
       "titleKey": "tab.controls",
-      "icon": "settings",
+      "icon": "keyboard",
       "kind": "settings",
       "restoreDefaults": false,
       "platforms": [
@@ -418,116 +446,9 @@
       ]
     },
     {
-      "id": "compat",
-      "titleKey": "tab.compat",
-      "icon": "settings",
-      "kind": "settings",
-      "sections": [
-        {
-          "id": "fix_install",
-          "titleKey": "section.fix_install",
-          "subtitleKey": "section.fix_install.help",
-          "controls": [
-            {
-              "id": "install_portable_sui",
-              "type": "action_row",
-              "keywords": [
-                "extracted",
-                "portable",
-                "Sui",
-                "installation check"
-              ],
-              "titleKey": "control.install_portable.title",
-              "subtitleKey": "control.install_portable.subtitle",
-              "buttonLabelKey": "control.install.button",
-              "actionId": "install_portable_sui"
-            },
-            {
-              "id": "remove_sui",
-              "type": "action_row",
-              "titleKey": "control.remove.title",
-              "subtitleKey": "control.remove.subtitle",
-              "buttonLabelKey": "control.remove.button",
-              "actionId": "remove_sui"
-            },
-            {
-              "id": "recover_fix",
-              "type": "action_row",
-              "titleKey": "control.recover_fix.title",
-              "subtitleKey": "control.recover_fix.subtitle",
-              "buttonLabelKey": "control.recover_fix.button",
-              "actionId": "recover_sui"
-            }
-          ]
-        },
-        {
-          "id": "sui_presets",
-          "titleKey": "section.presets",
-          "controls": [
-            {
-              "id": "preset_defaults",
-              "type": "action_row",
-              "titleKey": "preset.defaults",
-              "subtitleKey": "preset.defaults.help",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_defaults"
-            }
-          ]
-        },
-        {
-          "id": "sui",
-          "titleKey": "section.compat",
-          "subtitleKey": "section.compat.help",
-          "controls": [
-            {
-              "id": "fix_paths",
-              "type": "toggle",
-              "keywords": [
-                "folders",
-                "filesystem",
-                "installation",
-                "path"
-              ],
-              "titleKey": "control.fix_paths.title",
-              "subtitleKey": "control.fix_paths.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.fix_paths",
-                "storage": "adapter_managed"
-              }
-            },
-            {
-              "id": "cache",
-              "type": "toggle",
-              "keywords": [
-                "loading",
-                "performance",
-                "resources",
-                "paths"
-              ],
-              "titleKey": "control.cache.title",
-              "subtitleKey": "control.cache.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.cache",
-                "storage": "adapter_managed"
-              }
-            }
-          ]
-        }
-      ],
-      "platforms": [
-        "windows"
-      ],
-      "platformReason": "Sui's Fix uses a Windows dinput8 proxy.",
-      "restoreDefaults": false
-    },
-    {
       "id": "language",
       "titleKey": "tab.language",
-      "icon": "settings",
+      "icon": "audio",
       "kind": "settings",
       "platforms": [
         "windows"
@@ -589,15 +510,7 @@
               "subtitleKey": "control.recover_text.subtitle"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "audio",
-      "titleKey": "tab.audio",
-      "icon": "settings",
-      "kind": "settings",
-      "sections": [
+        },
         {
           "id": "music_patch",
           "titleKey": "section.music",
@@ -651,61 +564,97 @@
             }
           ]
         }
-      ]
+      ],
+      "restoreDefaults": false
     },
     {
-      "id": "saves",
-      "titleKey": "tab.saves",
-      "icon": "settings",
+      "id": "compat",
+      "titleKey": "tab.compat",
+      "icon": "fixes",
       "kind": "settings",
       "sections": [
         {
-          "id": "save_snapshots",
-          "titleKey": "section.snapshots",
-          "subtitleKey": "section.snapshots.help",
+          "id": "fix_install",
+          "titleKey": "section.fix_install",
+          "subtitleKey": "section.fix_install.help",
           "controls": [
             {
-              "id": "backup_saves",
+              "id": "install_portable_sui",
               "type": "action_row",
               "keywords": [
-                "save games",
-                "backup",
-                "snapshot",
-                "configuration"
+                "extracted",
+                "portable",
+                "Sui",
+                "installation check"
               ],
-              "titleKey": "action.backup_saves",
-              "buttonLabelKey": "action.backup_button",
-              "actionId": "backup_saves"
+              "titleKey": "control.install_portable.title",
+              "subtitleKey": "control.install_portable.subtitle",
+              "buttonLabelKey": "control.install.button",
+              "actionId": "install_portable_sui"
             },
             {
-              "id": "snapshot_source",
-              "type": "path_picker",
+              "id": "remove_sui",
+              "type": "action_row",
+              "titleKey": "control.remove.title",
+              "subtitleKey": "control.remove.subtitle",
+              "buttonLabelKey": "control.remove.button",
+              "actionId": "remove_sui"
+            },
+            {
+              "id": "recover_fix",
+              "type": "action_row",
+              "titleKey": "control.recover_fix.title",
+              "subtitleKey": "control.recover_fix.subtitle",
+              "buttonLabelKey": "control.recover_fix.button",
+              "actionId": "recover_sui"
+            }
+          ]
+        },
+        {
+          "id": "sui",
+          "titleKey": "section.compat",
+          "subtitleKey": "section.compat.help",
+          "controls": [
+            {
+              "id": "cache",
+              "type": "toggle",
               "keywords": [
-                "restore",
-                "save games",
-                "backup",
-                "snapshot"
+                "loading",
+                "performance",
+                "resources",
+                "paths"
               ],
-              "pickerMode": "directory",
-              "titleKey": "control.snapshot_source",
-              "subtitleKey": "control.snapshot_source.help",
-              "default": "",
+              "titleKey": "control.cache.title",
+              "subtitleKey": "control.cache.subtitle",
+              "default": true,
               "bind": {
-                "driver": "launcher_json",
-                "key": "saves.source"
+                "driver": "adapter",
+                "settingKey": "sui.cache",
+                "storage": "adapter_managed"
               }
-            },
+            }
+          ]
+        },
+        {
+          "id": "sui_presets",
+          "titleKey": "section.presets",
+          "controls": [
             {
-              "id": "restore_saves",
+              "id": "preset_defaults",
               "type": "action_row",
-              "titleKey": "action.restore_saves",
-              "subtitleKey": "action.restore_saves.help",
-              "buttonLabelKey": "action.restore_button",
-              "actionId": "restore_saves"
+              "titleKey": "preset.defaults",
+              "subtitleKey": "preset.defaults.help",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_defaults"
             }
           ]
         }
-      ]
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "platformReason": "Sui's Fix uses a Windows dinput8 proxy.",
+      "restoreDefaults": false
     },
     {
       "id": "launcher",
@@ -741,10 +690,24 @@
               "titleKey": "action.check_updates",
               "buttonLabelKey": "action.check_updates.button",
               "builtinAction": "check_for_updates"
-            },
+            }
+          ]
+        },
+        {
+          "id": "support",
+          "titleKey": "section.support",
+          "controls": [
             {
               "id": "problem_report",
               "use": "std.launcher.problem_report"
+            },
+            {
+              "id": "open_logs",
+              "type": "action_row",
+              "titleKey": "action.open_logs",
+              "subtitleKey": "action.open_logs.help",
+              "buttonLabelKey": "action.open",
+              "builtinAction": "open_saves_folder"
             }
           ]
         }

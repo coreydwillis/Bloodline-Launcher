@@ -79,7 +79,7 @@ def fingerprint(path):
     return h.hexdigest()
 
 
-def extract_cabinet(cab, root, files):
+def extract_cabinet(cab, root, files, progress=None):
     class Info(ctypes.Structure):
         _fields_ = [("Name", wintypes.LPCWSTR), ("Size", wintypes.DWORD),
                     ("Error", wintypes.DWORD), ("Date", wintypes.WORD),
@@ -106,6 +106,9 @@ def extract_cabinet(cab, root, files):
 
     @callback_type
     def callback(context, notification, param1, param2):
+        if notification == 0x13 and progress and len(seen) % 100 == 0:
+            progress(0.35 + 0.53 * len(seen) / len(files),
+                     f"Extracting game files ({len(seen):,} of {len(files):,})", "Extracting files")
         if notification == 0x11:
             try:
                 info = ctypes.cast(param1, ctypes.POINTER(Info)).contents
@@ -264,12 +267,14 @@ def read_msi_tables(msi):
     return tables
 
 
-def install_iso(image, parent):
+def install_iso(image, parent, progress=None):
     """Publish a verified extraction into a new Bloodline folder on Windows."""
     if os.name != "nt":
         raise ValueError("ISO installation requires Windows.")
     if not image or not parent:
         raise ValueError("Select an ISO or mounted installer first.")
+    if progress:
+        progress(0.02, "Checking the selected installation media.", "Checking media")
     image, parent = Path(image).resolve(), Path(parent).resolve()
     if not image.is_file():
         raise ValueError("The selected installation media was not found.")
@@ -292,6 +297,8 @@ def install_iso(image, parent):
         else:
             copy_verified_member(image, members["BLOODLIN.MSI"], msi, MSI_SHA256, 32 * 1024 * 1024)
             copy_verified_member(image, members["DATA1.CAB"], cab, CAB_SHA256, 2 * 1024**3)
+        if progress:
+            progress(0.30, "Installer verified. Reading the file list.", "Reading installer")
         files, _ = file_map(read_msi_tables(msi))
         if not any(parts == ("Bloodline.exe",) for parts, _ in files.values()):
             raise ValueError("The MSI has no expected game executable.")
@@ -299,7 +306,12 @@ def install_iso(image, parent):
         if shutil.disk_usage(parent).free < required + 64 * 1024 * 1024:
             raise ValueError("Insufficient free space for the extracted game.")
         game.mkdir()
-        extract_cabinet(cab, game, files)
+        if progress:
+            progress(0.35, "Extracting game files.", "Extracting files")
+            extract_cabinet(cab, game, files, progress)
+            progress(0.90, "Checking the executable and finalizing the install.", "Finalizing installation")
+        else:
+            extract_cabinet(cab, game, files)
         if fingerprint(game / "Bloodline.exe") != EXE_SHA256:
             raise ValueError("The extracted executable failed verification.")
         # Windows rename refuses an existing destination. The temporary directory

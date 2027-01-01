@@ -4,11 +4,11 @@ The initial beta targets Windows and the inspected Polish release. It provides t
 
 ## Install from a user-owned ISO
 
-1. Open **Install game**. A single candidate in common local folders or on a mounted optical drive is selected automatically. Use **Scan again** or Browse to choose a 2048-byte ISO 9660 image or mounted `BLOODLIN.MSI`.
+1. Open **Game setup**. A single candidate in common local folders or on a mounted optical drive is selected automatically. Use **Scan again** or Browse to choose a 2048-byte ISO 9660 image or mounted `BLOODLIN.MSI`.
 2. Select **Install**. The launcher verifies the Polish MSI and cabinet hashes, extracts to a temporary directory and publishes the game to `%LOCALAPPDATA%\Programs\Bloodline`. An existing folder is never replaced. Allow several gigabytes of free space.
 3. The bundled compatibility layer is enabled when available, and the game is selected automatically. Launch from Home. If compatibility setup fails, use **Enable compatibility fixes**.
 
-Extraction can take several minutes. The current action waits for completion in the launcher. The process does not run the disc installer, create system-wide registry entries or install runtimes. Installer custom actions are not reproduced. The Visual C++ x86 runtime may be needed.
+Extraction can take several minutes. The progress dialog shows verification, the number of game files extracted and compatibility setup. It stays open during installation so the adapter can finish cleanup and publishing. The process does not run the disc installer, create system-wide registry entries or install runtimes. Installer custom actions are not reproduced. The Visual C++ x86 runtime may be needed.
 
 The English-labelled disc inspected during research shared the Polish installer payload. Czech, Russian, raw BIN/CUE and MDF/MDS media are not supported by this beta installer. See [disc research](discs.md) for evidence.
 

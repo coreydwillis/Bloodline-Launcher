@@ -18,7 +18,8 @@ class DiscoveryTests(unittest.TestCase):
             found = game_discovery.candidates(locations)
             self.assertEqual(found, [{"path": str(game.resolve()), "source": "windows-uninstall",
                                       "label": "Bloodline"}])
-            with patch.object(game_discovery, "registered_locations", return_value=locations):
+            with patch.object(game_discovery, "registered_locations", return_value=locations), \
+                 patch.object(adapter, "standard_install_parent", return_value=Path(temp) / "Programs"):
                 result = adapter.handle("detect_game", {"protocolVersion": 1, "hook": "detect_game"})
             self.assertEqual(result["result"]["candidates"], found)
 

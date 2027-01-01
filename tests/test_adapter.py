@@ -24,7 +24,8 @@ class AdapterTests(unittest.TestCase):
 
     def test_protocol(self):
         self.assertFalse(adapter.handle("detect_game", {})["ok"])
-        with patch.object(adapter.game_discovery, "registered_locations", return_value=[]):
+        with patch.object(adapter.game_discovery, "registered_locations", return_value=[]), \
+             patch.object(adapter, "standard_install_parent", side_effect=ValueError):
             self.assertEqual(self.call("detect_game")["result"]["candidates"], [])
 
     def test_bundled_portable_source_is_used_only_when_selected_source_is_empty(self):
