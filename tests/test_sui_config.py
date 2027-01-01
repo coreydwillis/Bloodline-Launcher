@@ -53,6 +53,11 @@ class SuiConfigTests(unittest.TestCase):
         values = sui_config.load(self.game)[2]
         self.assertEqual((values["sui.width"], values["sui.height"], values["sui.gamma"]), (1024, 768, 1.5))
         self.assertIn(b" ; keep\r\n", self.ini.read_bytes())
+        for preset, dimensions in (("wide_16_10", (1920, 1200)), ("ultrawide", (2560, 1080))):
+            sui_config.apply_preset(self.game, self.data, preset)
+            values = sui_config.load(self.game)[2]
+            self.assertEqual((values["sui.width"], values["sui.height"]), dimensions)
+            self.assertEqual(values["sui.gamma"], 1.5)
         sui_config.apply_preset(self.game, self.data, "defaults")
         self.assertEqual(sui_config.load(self.game)[2]["sui.gamma"], 1.0)
         self.assertIn(previous, [p.read_bytes() for p in (self.data / "sui-config-backups").glob("*.ini")])

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 if __package__:
-    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery, game_process
+    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery, game_process, iso_install
 else:
     import sui_config
     import fix_manager
@@ -15,6 +15,7 @@ else:
     import music_overlay
     import game_discovery
     import game_process
+    import iso_install
 
 
 def response(result):
@@ -94,12 +95,25 @@ def handle(hook, request):
     if hook == "run_action":
         action = (request.get("payload") or {}).get("actionId")
         try:
-            if action in {"install_sui", "install_portable_sui", "remove_sui", "recover_sui",
-                          "preset_widescreen", "preset_classic", "preset_defaults", "backup_saves",
+            if action in {"install_iso", "install_sui", "install_portable_sui", "remove_sui", "recover_sui",
+                          "preset_widescreen", "preset_wide_16_10", "preset_ultrawide", "preset_classic", "preset_defaults", "backup_saves",
                           "restore_saves", "install_music", "remove_music", "recover_music",
                           "install_text", "remove_text", "recover_text"}:
                 game_process.require_stopped()
-            if action == "install_sui":
+            if action == "install_iso":
+                settings = request.get("settings") or {}
+                destination = iso_install.install_iso(settings.get("iso_source"), settings.get("iso_destination"))
+                source = bundled_portable_source()
+                message = f"Game files installed at {destination}. Select this folder on the Game page."
+                if source:
+                    try:
+                        fix_manager.install(destination, source, request.get("dataDir"), portable=True)
+                        message += " Compatibility fixes were enabled."
+                    except (ValueError, OSError, TypeError):
+                        message += " Compatibility setup failed. Enable fixes in Compatibility after selecting the folder."
+                else:
+                    message += " Build or install the bundled compatibility layer before enabling fixes."
+            elif action == "install_sui":
                 source = (request.get("settings") or {}).get("fix_source")
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"))
                 message = "Sui's Fix installed. Restart the game to use it."
@@ -113,7 +127,7 @@ def handle(hook, request):
             elif action == "recover_sui":
                 fix_manager.recover(request.get("gameDir"), request.get("dataDir"))
                 message = "Interrupted fix operation recovered. Configuration was backed up."
-            elif action in ("preset_widescreen", "preset_classic", "preset_defaults"):
+            elif action in ("preset_widescreen", "preset_wide_16_10", "preset_ultrawide", "preset_classic", "preset_defaults"):
                 require_verified_sui(request)
                 sui_config.apply_preset(request.get("gameDir"), request.get("dataDir"),
                                         action.removeprefix("preset_"))

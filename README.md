@@ -4,6 +4,8 @@ Unofficial preservation and launcher research for Zima Software's Windows surviv
 
 ## Status
 
+The [Windows beta](docs/windows-beta.md) provides the basic Psylaunch launcher, integrated compatibility controls and verified Polish ISO extraction. Native macOS and Linux builds depend on the [Bloodline-Decomp](https://github.com/coreydwillis/Bloodline-Decomp) research project.
+
 Windows launcher prototype with a Psylaunch manifest, a tested adapter and an integrated compatibility layer based on SuiMachine’s work. Gameplay and cross-edition compatibility remain untested. Start with the [research index](docs/research.md), [disc inventory](docs/discs.md), and [implementation plan](docs/roadmap.md).
 
 ## Build the launcher

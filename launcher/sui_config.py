@@ -78,6 +78,8 @@ def encode_value(key, value):
 
 PRESETS = {
     "widescreen": {"sui.width": 1920, "sui.height": 1080},
+    "wide_16_10": {"sui.width": 1920, "sui.height": 1200},
+    "ultrawide": {"sui.width": 2560, "sui.height": 1080},
     "classic": {"sui.width": 1024, "sui.height": 768},
     "defaults": {key: bool(default) if kind == "bool" else default
                  for key, (_, kind, default) in SETTINGS.items()},

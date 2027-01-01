@@ -3,8 +3,6 @@
 This does not run Windows Installer or any extracted program.
 """
 import argparse
-import ctypes
-from ctypes import wintypes
 import hashlib
 import json
 import os
@@ -13,67 +11,11 @@ import struct
 import sys
 import tempfile
 
-CAB_SHA256 = "9b0965226b68e9d0217b5cf2ee7fe55cf4c1f4e01ccd9a50afc99da7a121b016"
-EXE_SHA256 = "d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from launcher.iso_install import long_name, safe_name, file_map, fingerprint, extract_cabinet
 
+from launcher.iso_install import CAB_SHA256, EXE_SHA256
 
-def long_name(value):
-    return value.split(":")[0].split("|")[-1]
-
-
-def safe_name(name):
-    stem = name.split(".")[0].rstrip(" ").upper()
-    reserved = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}
-    reserved.update(prefix + digit for prefix in ("COM", "LPT") for digit in "123456789¹²³")
-    if (not name or name in (".", "..") or any(c in name for c in '<>:"/\\|?*')
-            or any(ord(c) < 32 for c in name) or name.endswith((" ", "."))
-            or stem in reserved):
-        raise ValueError("Unsafe MSI target name.")
-    return name
-
-
-def file_map(tables):
-    directories = {r["Directory"]: r for r in tables["Directory"]}
-    components = {r["Component"]: r["Directory_"] for r in tables["Component"]}
-    cache = {"INSTALLDIR": ()}
-
-    def relative(key, visiting=None):
-        if key in cache:
-            return cache[key]
-        visiting = set() if visiting is None else visiting
-        if key not in directories or key in visiting:
-            return None
-        visiting.add(key)
-        row = directories[key]
-        parent = relative(row["Directory_Parent"], visiting)
-        if parent is None:
-            return None
-        name = long_name(row["DefaultDir"])
-        value = parent if name in ("", ".") else parent + (safe_name(name),)
-        cache[key] = value
-        return value
-
-    files, targets, skipped = {}, {}, 0
-    for row in tables["File"]:
-        folder = relative(components.get(row["Component_"]))
-        if folder is None:
-            skipped += 1
-            continue
-        parts = folder + (safe_name(long_name(row["FileName"])),)
-        folded = "/".join(parts).casefold()
-        size = int(row["FileSize"])
-        if size < 0:
-            raise ValueError("Invalid MSI file size.")
-        if row["File"] in files:
-            raise ValueError("Duplicate MSI file identifier.")
-        if folded in targets:
-            parts, previous_size = targets[folded]
-            if previous_size != size:
-                raise ValueError("Duplicate MSI targets have different sizes.")
-        else:
-            targets[folded] = (parts, size)
-        files[row["File"]] = (parts, size)
-    return files, skipped
 
 
 def copy_cabinet(image, destination):
@@ -111,69 +53,8 @@ def copy_cabinet(image, destination):
     raise ValueError("DATA1.CAB was not found.")
 
 
-def fingerprint(path):
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1048576), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
-def extract_cabinet(cab, root, files):
-    class Info(ctypes.Structure):
-        _fields_ = [("Name", wintypes.LPCWSTR), ("Size", wintypes.DWORD),
-                    ("Error", wintypes.DWORD), ("Date", wintypes.WORD),
-                    ("Time", wintypes.WORD), ("Attributes", wintypes.WORD),
-                    ("Target", wintypes.WCHAR * 260)]
-
-    callback_type = ctypes.WINFUNCTYPE(wintypes.UINT, ctypes.c_void_p, wintypes.UINT,
-                                       ctypes.c_size_t, ctypes.c_size_t)
-    api = ctypes.WinDLL("setupapi", use_last_error=True).SetupIterateCabinetW
-    api.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, callback_type, ctypes.c_void_p]
-    api.restype = wintypes.BOOL
-    seen, errors = set(), []
-    destinations, owners, duplicates = {}, {}, []
-    for index, (key, (parts, size)) in enumerate(files.items()):
-        folded = tuple(part.casefold() for part in parts)
-        target = root.joinpath(*parts)
-        if folded in owners:
-            duplicate = root.parent / "duplicates" / str(index)
-            destinations[key] = duplicate
-            duplicates.append((target, duplicate))
-        else:
-            owners[folded] = key
-            destinations[key] = target
-
-    @callback_type
-    def callback(context, notification, param1, param2):
-        if notification == 0x11:
-            try:
-                info = ctypes.cast(param1, ctypes.POINTER(Info)).contents
-                if info.Name not in files:
-                    return 2
-                parts, size = files[info.Name]
-                target = destinations[info.Name]
-                if len(str(target)) >= 260 or info.Size != size:
-                    raise ValueError("Cabinet size or target path is invalid.")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                info.Target = str(target)
-                seen.add(info.Name)
-                return 1
-            except Exception as exc:
-                errors.append(str(exc))
-                return 0
-        return 0
-
-    if not api(str(cab), 0, callback, None):
-        raise ctypes.WinError(ctypes.get_last_error())
-    if errors or len(seen) != len(files):
-        raise ValueError(f"Cabinet extraction incomplete: {len(seen)} of {len(files)}. {errors}")
-    for parts, size in files.values():
-        if root.joinpath(*parts).stat().st_size != size:
-            raise ValueError("An extracted file has an unexpected size.")
-    for original, duplicate in duplicates:
-        if fingerprint(original) != fingerprint(duplicate):
-            raise ValueError("Duplicate MSI targets contain different data.")
 
 
 def main():

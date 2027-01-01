@@ -10,6 +10,8 @@ For gameplay enhancements, identify reproducible issues and establish baseline b
 
 ## Current progress
 
+The [Windows beta](windows-beta.md) packages the basic launcher and integrated compatibility layer. Verified Polish ISO extraction and automatic fix setup passed an isolated frozen-adapter test. Additional media formats, full gameplay and native platform builds remain open.
+
 The Windows Psylaunch manifest, adapter, Sui configuration editor and fix manager are implemented. The framework build, manifest lint, UI tree and fixture tests pass. An isolated Polish extraction reached the installation check with upstream Sui and reached the main menu with the [portable Sui experiment](playtest.md). The [headless PsyNet UI preview](psynet-ui.md) passes its contract test. See [development notes](launcher.md) for limitations and build instructions.
 
 The [English text overlay](localization.md) now supports preview, backup, restore and interrupted-operation recovery. Its selected files match paths in the Polish MSI. In-game translation coverage remains untested.
