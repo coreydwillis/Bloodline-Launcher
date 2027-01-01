@@ -44,7 +44,8 @@ def main():
             if hook == "verify_edition":
                 assert response["result"]["status"] == "unknown"
         plan = folder / "plan.json"
-        subprocess.run([str(root / "Psylaunch.exe"), "--play", "--dry-run",
+        assert (root / "BloodlineLauncher.exe").is_file()
+        subprocess.run([str(root / "BloodlineLauncher.exe"), "--play", "--dry-run",
                         "--game-dir", str(folder), "--data-dir", str(folder / "shell-data"),
                         "--launch-plan-out", str(plan)], cwd=root, timeout=45, check=True)
         launch = json.loads(plan.read_text(encoding="utf-8-sig"))

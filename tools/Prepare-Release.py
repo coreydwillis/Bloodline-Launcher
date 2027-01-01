@@ -12,7 +12,7 @@ import subprocess
 
 def main():
     p = argparse.ArgumentParser()
-    for name in ("root", "framework", "adapter", "output"):
+    for name in ("root", "framework", "adapter", "output", "shell"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--portable-sui", type=Path)
     a = p.parse_args()
@@ -24,7 +24,7 @@ def main():
     data = json.loads(manifest.read_text(encoding="utf-8"))
     data["adapter"]["command"] = ["./BloodlineAdapter.exe"]
     manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    shutil.copy2(a.framework / "platforms/windows/out/Psylaunch.exe", a.output)
+    shutil.copy2(a.shell, a.output / "BloodlineLauncher.exe")
     shutil.copy2(a.framework / "core/std_controls.json", a.output)
     notices = a.output / "notices"
     notices.mkdir()
@@ -35,6 +35,7 @@ def main():
     license_file = next(f for f in dist.files if str(f).endswith("licenses/COPYING.txt"))
     shutil.copy2(dist.locate_file(license_file), notices / "PyInstaller-COPYING.txt")
     shutil.copy2(a.root / "docs/release-usage.md", a.output / "README.md")
+    shutil.copy2(a.root / "docs/updates.md", a.output / "updates.md")
     if a.portable_sui:
         subprocess.run([sys.executable, str(a.root / "tools/Bundle-PortableSui.py"),
                         "--root", str(a.root), "--source", str(a.portable_sui),

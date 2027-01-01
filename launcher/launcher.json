@@ -7,9 +7,13 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.2",
+    "version": "0.1.0-beta.3",
     "repository": "coreydwillis/Bloodline-Launcher",
-    "license": "UNLICENSED"
+    "license": "UNLICENSED",
+    "links": {
+      "guide": "https://github.com/coreydwillis/Bloodline-Launcher/blob/master/docs/release-usage.md",
+      "issues": "https://github.com/coreydwillis/Bloodline-Launcher/issues"
+    }
   },
   "capabilities": {
     "multiplayer": {
@@ -19,7 +23,9 @@
       "enabled": false
     },
     "updater": {
-      "enabled": false
+      "enabled": true,
+      "assetPrefix": "bloodline-",
+      "supportsPrerelease": true
     },
     "installer": {
       "enabled": false,
@@ -47,7 +53,7 @@
       "enabled": false
     },
     "problemReport": {
-      "enabled": false
+      "enabled": true
     }
   },
   "settingsSchema": {
@@ -725,6 +731,31 @@
             {
               "id": "appearance",
               "use": "std.launcher.appearance"
+            }
+          ]
+        },
+        {
+          "id": "updates",
+          "titleKey": "section.updates",
+          "controls": [
+            {
+              "id": "check_updates_on_start",
+              "use": "std.launcher.check_updates_on_start"
+            },
+            {
+              "id": "update_channel",
+              "use": "std.launcher.update_channel"
+            },
+            {
+              "id": "check_updates",
+              "type": "action_row",
+              "titleKey": "action.check_updates",
+              "buttonLabelKey": "action.check_updates.button",
+              "builtinAction": "check_for_updates"
+            },
+            {
+              "id": "problem_report",
+              "use": "std.launcher.problem_report"
             }
           ]
         }

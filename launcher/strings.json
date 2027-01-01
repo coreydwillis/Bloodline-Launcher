@@ -112,6 +112,9 @@
     "home.install.subtitle": "Find installation media and choose a destination.",
     "section.display": "Display settings",
     "section.display.help": "Aspect dimensions control the compatibility fix. Choose a matching preset or enter dimensions manually.",
-    "section.controls": "Input and focus"
+    "section.controls": "Input and focus",
+    "section.updates": "Updates and support",
+    "action.check_updates": "Check for launcher updates",
+    "action.check_updates.button": "Check now"
   }
 }

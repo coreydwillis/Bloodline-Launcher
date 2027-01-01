@@ -1,6 +1,6 @@
 # Launcher development
 
-The Windows prototype uses Psylaunch's native shell, declarative controls and JSON-over-stdio adapter. The checked-in manifest and strings live in `launcher/`. The [PsyNet UI preview](psynet-ui.md) exercises the separate in-game UI framework in a headless build. The launcher shell provides the pre-game controls.
+The Windows launcher uses Psylaunch's native shell, declarative controls and JSON-over-stdio adapter. The branded executable is `BloodlineLauncher.exe`. The checked-in manifest and strings live in `launcher/`. The [PsyNet UI preview](psynet-ui.md) exercises the separate in-game UI framework in a headless build.
 
 ## Build and inspect
 
@@ -25,7 +25,7 @@ Settings search includes keywords for compatibility, display, input, language, a
 
 The release build uses the pinned Psylaunch revision and an isolated Python environment with the versions in `tools/packaging-requirements.txt`. It builds a Windows onedir adapter, assembles a new folder under `local-build`, and checks the adapter protocol and shell UI tree. Use `-OutputDir` to choose a new output directory. The output includes the runtime and can run without a separate Python installation. Keep the entire folder together. The release manifest records the build versions and SHA-256 hashes of the packaged files. Run `py -3 tools/Verify-Release.py <release-folder>` to recheck the inventory and shell integration.
 
-The build requires the same Visual Studio tools as the developer build, plus internet access to install the pinned packaging dependencies. Build on Windows with the architecture intended for distribution. The package includes framework, Python and PyInstaller notices. Review all applicable third-party notices and redistribution terms before publishing. Game and translation assets are excluded. See [release usage](release-usage.md).
+The build requires the same Visual Studio tools as the developer build, plus internet access to install the pinned packaging dependencies and Inno Setup 6 to build the updater installer. Use `-SkipInstaller` for a portable-only development build. Build on Windows with the architecture intended for distribution. The package includes framework, Python and PyInstaller notices. Review all applicable third-party notices and redistribution terms before publishing. Game and translation assets are excluded. See [release usage](release-usage.md) and [update packaging](updates.md).
 
 The release build includes the integrated compatibility layer by default. To use an existing local build, follow the [build guide](playtest.md), then run `.\tools\Build-Release.ps1 -PortableSuiDir .\local-build\portable-release`. The packager checks the local source revisions, patch, x86 architecture and recorded hashes, and includes the Sui, IniReader and Detours notices. The local build record provides integrity information and cannot authenticate an arbitrary DLL. Build from the pinned sources yourself. The proxy still requires the Visual C++ x86 runtime. Leave the Sui source picker empty to use the bundled build.
 

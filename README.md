@@ -26,7 +26,7 @@ Use **Check installation** on the Game page for [local diagnostics](docs/diagnos
 
 An isolated Polish test copy has been prepared locally. A [portable Sui build](docs/playtest.md) provides game-local path configuration for extracted copies. Its runtime behavior remains under test.
 
-The repository contains no game assets or fix binaries. The [curated compatibility source](integrations/sui/README.md) excludes upstream images and release artifacts. The [release build](docs/launcher.md#build-a-release-folder) bundles the adapter runtime and can optionally include a locally built portable Sui proxy with its notices. The [PsyNet UI preview](docs/psynet-ui.md) includes a tested OpenGL renderer and a single-player menu bridge. An [experimental Sui overlay](docs/overlay-experiment.md) is built separately and awaits in-game testing.
+The repository contains no game assets or fix binaries. The [curated compatibility source](integrations/sui/README.md) excludes upstream images and release artifacts. The [release build](docs/launcher.md#build-a-release-folder) produces `BloodlineLauncher.exe`, bundles the adapter runtime and includes the portable Sui proxy with its notices. [Update packaging](docs/updates.md) produces a Windows installer for the launcher’s update flow. The [PsyNet UI preview](docs/psynet-ui.md) includes a tested OpenGL renderer and a single-player menu bridge. An [experimental Sui overlay](docs/overlay-experiment.md) is built separately and awaits in-game testing.
 
 ## Local research
 

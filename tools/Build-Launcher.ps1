@@ -16,7 +16,9 @@ $lint = Join-Path $framework 'tools/lint_manifest.py'
 if ($LASTEXITCODE -ne 0) { throw 'Psylaunch manifest validation failed.' }
 & (Join-Path $framework 'platforms/windows/build.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Psylaunch build failed.' }
-$exe = Join-Path $framework 'platforms/windows/out/Psylaunch.exe'
+$exe = Join-Path $root 'local-build/branded-shell/BloodlineLauncher.exe'
+& (Join-Path $PSScriptRoot 'Build-BrandedShell.ps1') -FrameworkPath $framework -OutputPath $exe
+if ($LASTEXITCODE -ne 0) { throw 'Branded shell build failed.' }
 $local = Join-Path $root 'local-build'
 New-Item -ItemType Directory -Force -Path $local | Out-Null
 $data = if ($DataDir) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataDir) } else { Join-Path $local 'data' }
