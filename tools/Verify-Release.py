@@ -19,6 +19,13 @@ def main():
     assert set(files) == set(inventory["sha256"]), "Release file list differs from inventory"
     for name, path in files.items():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == inventory["sha256"][name], name
+    portable = root / "resources/portable-sui"
+    if portable.exists():
+        provenance = json.loads((root / "notices/portable-sui/provenance.json").read_text(encoding="utf-8"))
+        manifest = json.loads((portable / "portable-build.json").read_text(encoding="utf-8"))
+        assert hashlib.sha256((portable / "dinput8.dll").read_bytes()).hexdigest() == manifest["dllSha256"] == provenance["dllSha256"]
+        for name in ("Sui-LICENSE.md", "IniReader-LICENSE.txt", "Detours-LICENSE.md"):
+            assert (root / "notices/portable-sui" / name).is_file()
     manifest = json.loads((root / "launcher.json").read_text(encoding="utf-8"))
     assert manifest["adapter"]["command"] == ["./BloodlineAdapter.exe"]
     with tempfile.TemporaryDirectory(prefix="bloodline-release-test-") as tmp:

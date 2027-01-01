@@ -57,6 +57,20 @@ class RuntimeInspectTests(unittest.TestCase):
             runtime_inspect.imports(self.exe)
         self.assertEqual(runtime_inspect.inspect(self.game)["files"]["Bloodline.exe"]["inspection"], "unavailable")
 
+    def test_x86_runtime_check_uses_game_and_wow64_folders(self):
+        data = sample_pe()
+        data[0x250:0x280] = b"VCRUNTIME140.dll\0".ljust(0x30, b"\0")
+        (self.game / "dinput8.dll").write_bytes(data)
+        windows = self.root / "windows"
+        system = windows / "SysWOW64"
+        system.mkdir(parents=True)
+        self.assertEqual(runtime_inspect.missing_x86_vc_runtime(self.game, windows), ["VCRUNTIME140.dll"])
+        (system / "VCRUNTIME140.dll").write_bytes(b"fixture")
+        self.assertEqual(runtime_inspect.missing_x86_vc_runtime(self.game, windows), [])
+        (system / "VCRUNTIME140.dll").unlink()
+        (self.game / "VCRUNTIME140.dll").write_bytes(b"fixture")
+        self.assertEqual(runtime_inspect.missing_x86_vc_runtime(self.game, windows), [])
+
 
 if __name__ == "__main__":
     unittest.main()

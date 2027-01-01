@@ -7,12 +7,14 @@ import shutil
 import sys
 import platform
 import importlib.metadata
+import subprocess
 
 
 def main():
     p = argparse.ArgumentParser()
     for name in ("root", "framework", "adapter", "output"):
         p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument("--portable-sui", type=Path)
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=False)
     shutil.copytree(a.adapter, a.output, dirs_exist_ok=True)
@@ -33,6 +35,10 @@ def main():
     license_file = next(f for f in dist.files if str(f).endswith("licenses/COPYING.txt"))
     shutil.copy2(dist.locate_file(license_file), notices / "PyInstaller-COPYING.txt")
     shutil.copy2(a.root / "docs/release-usage.md", a.output / "README.md")
+    if a.portable_sui:
+        subprocess.run([sys.executable, str(a.root / "tools/Bundle-PortableSui.py"),
+                        "--root", str(a.root), "--source", str(a.portable_sui),
+                        "--output", str(a.output)], check=True)
     hashes = {}
     for path in sorted(a.output.rglob("*")):
         if path.is_file():

@@ -64,6 +64,26 @@ def imports(path):
     return machine, names
 
 
+def missing_x86_vc_runtime(game_dir, windows_dir=None):
+    """Find missing VC runtime imports in the game and Windows system folders."""
+    root = Path(game_dir)
+    dll = root / "dinput8.dll"
+    if not dll.is_file() or save_backup.linked(dll):
+        return []
+    try:
+        machine, names = imports(dll)
+    except (ValueError, OSError, UnicodeError):
+        return []
+    if machine != 0x14c:
+        return []
+    windows = Path(windows_dir or os.environ.get("SystemRoot", r"C:\Windows"))
+    system = windows / "SysWOW64"
+    if not system.is_dir():
+        system = windows / "System32"
+    return [name for name in names if re.fullmatch(r"(?:msvcp|vcruntime|concrt)\d+[a-z0-9_]*\.dll", name, re.I)
+            and not (root / name).is_file() and not (system / name).is_file()]
+
+
 def inspect(game_dir):
     root = save_backup.game_root(game_dir)
     windows = Path(os.environ.get("SystemRoot", r"C:\Windows"))
@@ -94,7 +114,7 @@ def inspect(game_dir):
             files[name] = {"present": True, "inspection": "unavailable"}
     return {"version": 1, "edition": fix_manager.edition(root / "Bloodline.exe"),
             "exeSha256": save_backup.file_hash(root / "Bloodline.exe"),
-            "files": files, "gameData": {
+            "files": files, "visualCppX86Missing": missing_x86_vc_runtime(root), "gameData": {
                 name: (root / name).exists() for name in ("Save", "Default.cfe", "system.cfg")
             }, "limitations": "Static imports only. Runtime DLL loads and other search paths are not checked."}
 

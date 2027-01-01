@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$FrameworkPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'local-psylaunch'),
-    [string]$OutputDir
+    [string]$OutputDir,
+    [string]$PortableSuiDir
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -36,7 +37,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Launcher search verification failed.' }
 
 & $python -m PyInstaller --noconfirm --onedir --name BloodlineAdapter --paths (Join-Path $root 'launcher') --distpath (Join-Path $work 'dist') --workpath (Join-Path $work 'build') --specpath $work (Join-Path $root 'launcher/adapter.py')
 if ($LASTEXITCODE -ne 0) { throw 'Adapter build failed.' }
-& $python (Join-Path $PSScriptRoot 'Prepare-Release.py') --root $root --framework $framework --adapter (Join-Path $work 'dist/BloodlineAdapter') --output $output
+$prepareArgs = @((Join-Path $PSScriptRoot 'Prepare-Release.py'), '--root', $root, '--framework', $framework, '--adapter', (Join-Path $work 'dist/BloodlineAdapter'), '--output', $output)
+if ($PortableSuiDir) { $prepareArgs += @('--portable-sui', (Resolve-Path -LiteralPath $PortableSuiDir).Path) }
+& $python @prepareArgs
 if ($LASTEXITCODE -ne 0) { throw 'Release assembly failed.' }
 & $python (Join-Path $PSScriptRoot 'Verify-Release.py') $output
 if ($LASTEXITCODE -ne 0) { throw 'Frozen adapter verification failed.' }

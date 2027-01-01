@@ -41,6 +41,13 @@ def require_verified_sui(request):
         raise ValueError("Install a verified Sui's Fix before changing its settings. Existing proxies are left untouched.")
 
 
+def bundled_portable_source():
+    if not getattr(sys, "frozen", False):
+        return None
+    folder = Path(sys.executable).resolve().parent / "resources" / "portable-sui"
+    return str(folder) if (folder / "portable-build.json").is_file() else None
+
+
 def handle(hook, request):
     if not isinstance(request, dict) or request.get("protocolVersion") != 1:
         return error("unsupported_protocol", "Expected protocol version 1.")
@@ -96,7 +103,7 @@ def handle(hook, request):
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"))
                 message = "Sui's Fix installed. Restart the game to use it."
             elif action == "install_portable_sui":
-                source = (request.get("settings") or {}).get("fix_source")
+                source = (request.get("settings") or {}).get("fix_source") or bundled_portable_source()
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"), portable=True)
                 message = "Experimental portable Sui's Fix installed. Restart the game to use it."
             elif action == "remove_sui":
@@ -170,6 +177,11 @@ def handle(hook, request):
             warnings.append("The existing dinput8 files could not be verified as the pinned Sui's Fix. Check Compatibility before launching.")
         if fix_status in ("pinned", "portable") and not fix_manager.edition(exe):
             warnings.append("Sui's Fix is present with an unverified executable. Its hooks are build-specific.")
+        if fix_status in ("pinned", "portable"):
+            missing_runtime = runtime_inspect.missing_x86_vc_runtime(exe.parent)
+            if missing_runtime:
+                warnings.append("Visual C++ x86 runtime DLLs were not found in the game or Windows system folders: "
+                                + ", ".join(missing_runtime) + ". Check the VC++ x86 redistributable.")
         if fix_status == "portable":
             try:
                 _, _, settings, _ = sui_config.load(exe.parent)
