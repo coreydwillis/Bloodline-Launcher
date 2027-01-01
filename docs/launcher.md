@@ -28,7 +28,7 @@ git -C local-sui-fix checkout cff765d67da3bcd66254a170c711d49001eb1fd7
 
 Choose `local-sui-fix/Release` in the source folder picker. Sui's README lists the Visual C++ 2017 x86 redistributable as a requirement. The launcher does not install that runtime.
 
-The launcher can remove its own installation when the proxy still matches the recorded hash. The current INI is backed up in launcher data before removal. Existing unmanaged installations are left alone. The settings editor supports aspect dimensions, display mode suppression, folder creation fixes, mouse timing, sensitivity, alt-tab, caching and gamma. It preserves comments and backs up each previous configuration before an atomic replacement.
+The launcher can remove its own installation when the proxy still matches the recorded hash. The current INI is backed up in launcher data before removal. Installation and removal leave unmanaged proxy files alone. Recover interrupted fix removes verified files from an interrupted installation or completes an interrupted removal. Unexpected file changes stop recovery. The settings editor supports aspect dimensions, display mode suppression, folder creation fixes, mouse timing, sensitivity, alt-tab, caching and gamma. It preserves comments and backs up each previous configuration before an atomic replacement.
 
 The upstream build reports Polish-only testing. The launcher currently recognizes the executable by name and labels its edition unverified. No full gameplay test has been performed. Close the game before editing settings or installing a fix. Installation requires write access to the selected game folder.
 
@@ -39,12 +39,12 @@ py -3 -m unittest discover -s tests -v
 py -3 local-psylaunch/tools/lint_manifest.py launcher --schemas-dir local-psylaunch/schemas --std-catalog local-psylaunch/core/std_controls.json
 ```
 
-Tests cover adapter responses, configuration preservation, backup, fix conflicts and removal of changed proxies. The Windows shell builds and produces a UI tree with the tested framework revision.
+Tests cover adapter responses, configuration preservation, backup, fix conflicts, interrupted operations and text overlay restoration. The Windows shell builds and produces a UI tree with the tested framework revision. The [localization integration test](localization.md) also passed against the supplied Polish CAB.
 
 ## Remaining work
 
 - Test real installations and gameplay, including the Explorer issue, loading times and final-level aspect ratio.
-- Verify the English text-only components and their redistribution permissions before adding a localization installer.
+- Playtest the [text-only overlay](localization.md) on a clean Polish installation. Review permissions before redistributing any translation.
 - Add executable fingerprints and edition-specific tests after inspecting installed copies.
-- Improve crash recovery for interrupted fix installation and removal.
+- Exercise recovery on real Windows installations and investigate interrupted writes under disk-full conditions.
 - Locate the PsyUI contract and assess integration with the existing native shell.

@@ -42,6 +42,25 @@
     "control.install.button": "Install",
     "control.remove.title": "Remove launcher-managed fix",
     "control.remove.subtitle": "Preserves the current configuration in launcher backups.",
-    "control.remove.button": "Remove"
+    "control.remove.button": "Remove",
+    "tab.language": "Language",
+    "section.text": "English text overlay",
+    "section.text.help": "For the inspected Polish release. Changes text files only. Original voices, maps and textures remain untouched.",
+    "control.text_source.title": "English subtitles folder",
+    "control.text_source.subtitle": "Select the supplied English subtitles folder or its Czech subfolder.",
+    "control.preview_text.title": "Preview text changes",
+    "control.preview_text.button": "Preview",
+    "control.install_text.title": "Install English text",
+    "control.install_text.subtitle": "Back up and replace matching text files.",
+    "control.install_text.button": "Install",
+    "control.remove_text.title": "Restore original text",
+    "control.remove_text.subtitle": "Stops if any managed file has changed unexpectedly.",
+    "control.remove_text.button": "Restore",
+    "control.recover_text.title": "Recover interrupted translation",
+    "control.recover_text.subtitle": "Restore original text after an interrupted operation.",
+    "control.recover_text.button": "Recover",
+    "control.recover_fix.title": "Recover interrupted fix",
+    "control.recover_fix.subtitle": "Remove verified files left by an interrupted install or removal.",
+    "control.recover_fix.button": "Recover"
   }
 }

@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -16,6 +17,9 @@ class FixManagerTests(unittest.TestCase):
         self.source.mkdir()
         (self.game / "Bloodline.exe").write_bytes(b"test marker")
         self.dll = b"synthetic proxy"
+        pin = patch.object(fix_manager, "SUI_DLL_SHA256", fix_manager.digest(self.dll))
+        pin.start()
+        self.addCleanup(pin.stop)
         self.ini = b"[MAIN]\n" + b"".join(
             name.encode() + b" = " + str(default).encode() + b"\n"
             for name, _, default in sui_config.SETTINGS.values()
@@ -60,6 +64,29 @@ class FixManagerTests(unittest.TestCase):
             fix_manager.uninstall(self.game, self.data)
         self.assertEqual(target.read_bytes(), b"changed mod")
         self.assertTrue((self.game / "dinput8.ini").exists())
+
+    def test_interrupted_install_can_be_recovered(self):
+        self.install_fixture()
+        record = fix_manager.record_path(self.game, self.data)
+        metadata = json.loads(record.read_text(encoding="utf-8"))
+        metadata["state"] = "installing"
+        fix_manager.write_record(record, metadata)
+        (self.game / "dinput8.ini").unlink()
+        fix_manager.recover(self.game, self.data)
+        self.assertFalse((self.game / "dinput8.dll").exists())
+        self.assertFalse(record.exists())
+
+    def test_recovery_preserves_changed_files(self):
+        self.install_fixture()
+        record = fix_manager.record_path(self.game, self.data)
+        metadata = json.loads(record.read_text(encoding="utf-8"))
+        metadata["state"] = "installing"
+        fix_manager.write_record(record, metadata)
+        (self.game / "dinput8.ini").write_bytes(b"unexpected")
+        with self.assertRaises(ValueError):
+            fix_manager.recover(self.game, self.data)
+        self.assertTrue((self.game / "dinput8.dll").exists())
+        self.assertEqual((self.game / "dinput8.ini").read_bytes(), b"unexpected")
 
 
 if __name__ == "__main__":

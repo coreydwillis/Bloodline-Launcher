@@ -5,10 +5,11 @@ import json
 from pathlib import Path
 import sys
 if __package__:
-    from . import sui_config, fix_manager
+    from . import sui_config, fix_manager, text_overlay
 else:
     import sui_config
     import fix_manager
+    import text_overlay
 
 
 def response(result):
@@ -72,6 +73,24 @@ def handle(hook, request):
             elif action == "remove_sui":
                 fix_manager.uninstall(request.get("gameDir"), request.get("dataDir"))
                 message = "Managed fix removed. The configuration was backed up."
+            elif action == "recover_sui":
+                fix_manager.recover(request.get("gameDir"), request.get("dataDir"))
+                message = "Interrupted fix operation recovered. Configuration was backed up."
+            elif action == "preview_text":
+                source = (request.get("settings") or {}).get("text_source")
+                _, entries = text_overlay.plan(request.get("gameDir"), source)
+                changed = sum(original != translated for _, original, translated in entries)
+                message = f"Text preview: {len(entries)} matching files, {changed} changes. No files written."
+            elif action == "install_text":
+                source = (request.get("settings") or {}).get("text_source")
+                count = text_overlay.install(request.get("gameDir"), source, request.get("dataDir"))
+                message = f"English text installed for {count} files. Originals are backed up."
+            elif action == "remove_text":
+                count = text_overlay.remove(request.get("gameDir"), request.get("dataDir"))
+                message = f"Original text restored for {count} files."
+            elif action == "recover_text":
+                count = text_overlay.recover(request.get("gameDir"), request.get("dataDir"))
+                message = f"Original text recovered for {count} files."
             else:
                 return error("unknown_action", "Unknown launcher action.")
         except (ValueError, OSError, TypeError) as exc:

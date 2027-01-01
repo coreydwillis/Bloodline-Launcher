@@ -4,6 +4,8 @@
 
 The Windows Psylaunch manifest, adapter, Sui configuration editor and pinned-fix manager are implemented. The framework build, manifest lint, UI tree and fixture tests pass. See [development notes](launcher.md) for limitations and build instructions. No game installation or playtest has been performed.
 
+The [English text overlay](localization.md) now supports preview, backup, restore and interrupted-operation recovery. Its selected files match paths in the Polish MSI. In-game translation coverage remains untested.
+
 ## 1. Establish a clean baseline
 
 1. Inspect disc trees and install each edition into a separate user-writable test directory. Record installer requirements, executable names, versions, hashes and file layout.

@@ -10,6 +10,8 @@ Windows launcher prototype with a Psylaunch manifest, a tested adapter and optio
 
 Follow the [development guide](docs/launcher.md) to check out Psylaunch and run `.\tools\Build-Launcher.ps1 -Run`. Select your installed game folder in Game. Compatibility can install the pinned Sui's Fix from its upstream Release folder and adjust its settings. Close the game before making changes.
 
+The Language page previews and installs the supplied [English text overlay](docs/localization.md) with backup and recovery. It leaves voices, maps and textures untouched.
+
 The launcher contains no game assets or bundled fix binaries. PsyUI integration and release packaging remain open.
 
 ## Local research

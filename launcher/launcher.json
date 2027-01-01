@@ -136,6 +136,14 @@
               "subtitleKey": "control.remove.subtitle",
               "buttonLabelKey": "control.remove.button",
               "actionId": "remove_sui"
+            },
+            {
+              "id": "recover_fix",
+              "type": "action_row",
+              "titleKey": "control.recover_fix.title",
+              "subtitleKey": "control.recover_fix.subtitle",
+              "buttonLabelKey": "control.recover_fix.button",
+              "actionId": "recover_sui"
             }
           ]
         },
@@ -263,6 +271,68 @@
               "min": 0.1,
               "max": 3,
               "step": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "language",
+      "titleKey": "tab.language",
+      "icon": "settings",
+      "kind": "settings",
+      "platforms": [
+        "windows"
+      ],
+      "platformReason": "The overlay targets the Windows retail installation.",
+      "sections": [
+        {
+          "id": "text",
+          "titleKey": "section.text",
+          "subtitleKey": "section.text.help",
+          "controls": [
+            {
+              "id": "text_source",
+              "type": "path_picker",
+              "pickerMode": "directory",
+              "titleKey": "control.text_source.title",
+              "subtitleKey": "control.text_source.subtitle",
+              "default": "",
+              "bind": {
+                "driver": "launcher_json",
+                "key": "language.source"
+              }
+            },
+            {
+              "id": "preview_text",
+              "type": "action_row",
+              "titleKey": "control.preview_text.title",
+              "buttonLabelKey": "control.preview_text.button",
+              "actionId": "preview_text"
+            },
+            {
+              "id": "install_text",
+              "type": "action_row",
+              "titleKey": "control.install_text.title",
+              "buttonLabelKey": "control.install_text.button",
+              "actionId": "install_text",
+              "subtitleKey": "control.install_text.subtitle"
+            },
+            {
+              "id": "remove_text",
+              "type": "action_row",
+              "titleKey": "control.remove_text.title",
+              "buttonLabelKey": "control.remove_text.button",
+              "actionId": "remove_text",
+              "subtitleKey": "control.remove_text.subtitle"
+            },
+            {
+              "id": "recover_text",
+              "type": "action_row",
+              "titleKey": "control.recover_text.title",
+              "buttonLabelKey": "control.recover_text.button",
+              "actionId": "recover_text",
+              "subtitleKey": "control.recover_text.subtitle"
             }
           ]
         }
