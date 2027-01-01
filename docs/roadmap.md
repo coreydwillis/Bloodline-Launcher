@@ -12,6 +12,8 @@ The optional [quieter-music patch](audio.md) has a verified Polish file set and 
 
 The Windows [release build](launcher.md#build-a-release-folder) packages the adapter runtime and verifies its protocol and the shell UI tree. Distribution review and real installation testing remain open.
 
+The [PsyNet UI renderer and menu bridge](psynet-ui.md) pass isolated tests. The game hook, input routing and gamma application remain to be validated.
+
 ## 1. Establish a clean baseline
 
 1. Inspect disc trees and install each edition into a separate user-writable test directory. Record installer requirements, executable names, versions, hashes and file layout.
