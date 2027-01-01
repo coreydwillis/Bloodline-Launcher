@@ -67,6 +67,13 @@ def main():
         void ShowOverflowMenu""")
     form = replace_once(form, '            _statusLabel.Text = message ?? "";',
         '            BloodlineLog.Write(_session.DataDir, message, false, EffectiveGameDir());\n            _statusLabel.Text = message ?? "";')
+    form = replace_once(form, '            _homePanel.UpdateStatus(statusTitle, statusSub,',
+        '            if (statusSub == "<GAME_DIR>") statusSub = "Game installation selected";\n'
+        '            _homePanel.UpdateStatus(statusTitle, statusSub,')
+    form = replace_once(form, '            LaunchPlan plan;\n            try { plan = _session.AssembleLaunchPlan',
+        '''            if (_runner != null) RunAdapterAction("ensure_compatibility");
+            LaunchPlan plan;
+            try { plan = _session.AssembleLaunchPlan''')
     form = replace_once(form, '                _gameProc = Process.Start(psi);',
         '                BloodlineLog.Write(_session.DataDir, "Starting Bloodline.");\n                _gameProc = Process.Start(psi);')
     form = replace_once(form, '            _procTimer.Stop();\n            _gameProc = null;',

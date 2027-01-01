@@ -2,11 +2,11 @@
 
 This unofficial launcher requires your own copy of Bloodline. No game, translation or music patch is included. Beta builds bundle the integrated compatibility proxy under `resources/portable-sui`.
 
-Open `BloodlineLauncher.exe`. A single detected installation is selected at startup. Use **Game → Installed game** to select a different folder containing `Bloodline.exe`. On Compatibility, choose **Enable compatibility fixes** to use the bundled layer. The Polish executable is the only verified edition for managed fixes. Close the game before changing files. The proxy requires the Microsoft Visual C++ x86 runtime.
+Open `BloodlineLauncher.exe`. A single detected installation is selected at startup. Use **Game → Installed game** to select a different folder containing `Bloodline.exe`. The bundled fixes are on by default for the verified Polish executable and are applied before its first launch if needed. The toggle under **Compatibility** remembers your choice for each installation and restores your settings when re-enabled. Close the game before changing files. The proxy requires the Microsoft Visual C++ x86 runtime.
 
 Open **Game setup** from Home to select an image or mounted `BLOODLIN.MSI`. The launcher searches common local folders and mounted optical drives. Use **Scan again** or Browse to select another source. The progress dialog shows verification, extraction and compatibility setup. The launcher verifies the Polish MSI and cabinet, installs to `%LOCALAPPDATA%\Programs\Bloodline`, enables the bundled fixes and selects the game automatically. Existing files are never overwritten. The installer supports 2048-byte ISO 9660 images and mounted discs with the verified payload. Czech, Russian, BIN/CUE and MDF/MDS media remain unverified.
 
-Display and Controls contain aspect, gamma, mouse and focus settings. Aspect dimensions influence the compatibility fix and do not guarantee a rendering resolution.
+Choose a size from the **Display size** dropdown or select **Custom** to enter dimensions. This sets the aspect ratio and window dimensions used by the compatibility fix. Bloodline controls its render resolution. Display and Controls also contain gamma, mouse and focus settings.
 
 Extras accepts separately supplied text and quieter-music patches. Back up or restore saves from **Game**.
 

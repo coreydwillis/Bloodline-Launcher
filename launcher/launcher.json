@@ -7,7 +7,7 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.5",
+    "version": "0.1.0-beta.6",
     "repository": "coreydwillis/Bloodline-Launcher",
     "license": "UNLICENSED",
     "links": {
@@ -242,45 +242,70 @@
           "subtitleKey": "section.display.help",
           "controls": [
             {
-              "id": "width",
-              "type": "number",
+              "id": "display_size",
+              "type": "choice",
+              "titleKey": "control.display_size",
+              "subtitleKey": "control.display_size.help",
               "keywords": [
                 "resolution",
-                "horizontal",
-                "aspect ratio",
-                "pixels"
+                "widescreen",
+                "aspect ratio"
               ],
-              "titleKey": "control.width.title",
-              "subtitleKey": "control.width.subtitle",
-              "default": 1920,
-              "min": 320,
-              "max": 16384,
-              "step": 1,
+              "default": "1920x1080",
+              "choices": [
+                {
+                  "value": "1024x768",
+                  "labelKey": "size.1024x768"
+                },
+                {
+                  "value": "1280x720",
+                  "labelKey": "size.1280x720"
+                },
+                {
+                  "value": "1280x800",
+                  "labelKey": "size.1280x800"
+                },
+                {
+                  "value": "1600x1200",
+                  "labelKey": "size.1600x1200"
+                },
+                {
+                  "value": "1920x1080",
+                  "labelKey": "size.1920x1080"
+                },
+                {
+                  "value": "1920x1200",
+                  "labelKey": "size.1920x1200"
+                },
+                {
+                  "value": "2560x1080",
+                  "labelKey": "size.2560x1080"
+                },
+                {
+                  "value": "2560x1440",
+                  "labelKey": "size.2560x1440"
+                },
+                {
+                  "value": "3440x1440",
+                  "labelKey": "size.3440x1440"
+                },
+                {
+                  "value": "3840x2160",
+                  "labelKey": "size.3840x2160"
+                },
+                {
+                  "value": "custom",
+                  "labelKey": "size.custom"
+                }
+              ],
               "bind": {
                 "driver": "adapter",
-                "settingKey": "sui.width",
+                "settingKey": "sui.display_size",
                 "storage": "adapter_managed"
-              }
-            },
-            {
-              "id": "height",
-              "type": "number",
-              "keywords": [
-                "resolution",
-                "vertical",
-                "aspect ratio",
-                "pixels"
-              ],
-              "titleKey": "control.height.title",
-              "subtitleKey": "control.height.subtitle",
-              "default": 1080,
-              "min": 320,
-              "max": 16384,
-              "step": 1,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.height",
-                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
               }
             },
             {
@@ -299,6 +324,10 @@
                 "driver": "adapter",
                 "settingKey": "sui.suppress_resolution",
                 "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
               }
             },
             {
@@ -320,51 +349,71 @@
               "min": 0.1,
               "max": 3,
               "step": 0.1,
-              "use": "std.display.gamma"
+              "use": "std.display.gamma",
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
+              }
             }
           ]
         },
         {
-          "id": "aspect_presets",
-          "titleKey": "section.presets",
+          "id": "custom_display",
+          "titleKey": "section.custom_display",
+          "visibleWhen": {
+            "setting": "display_size",
+            "equals": "custom"
+          },
           "controls": [
             {
-              "id": "preset_widescreen",
-              "type": "action_row",
+              "id": "width",
+              "type": "number",
               "keywords": [
-                "widescreen",
-                "16 9",
-                "aspect ratio"
-              ],
-              "titleKey": "preset.widescreen",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_widescreen"
-            },
-            {
-              "id": "preset_classic",
-              "type": "action_row",
-              "keywords": [
-                "4 3",
+                "resolution",
+                "horizontal",
                 "aspect ratio",
-                "standard screen"
+                "pixels"
               ],
-              "titleKey": "preset.classic",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_classic"
+              "titleKey": "control.width.title",
+              "subtitleKey": "control.width.subtitle",
+              "default": 1920,
+              "min": 320,
+              "max": 16384,
+              "step": 1,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.width",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
+              }
             },
             {
-              "id": "preset_wide_16_10",
-              "type": "action_row",
-              "titleKey": "preset.wide_16_10",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_wide_16_10"
-            },
-            {
-              "id": "preset_ultrawide",
-              "type": "action_row",
-              "titleKey": "preset.ultrawide",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_ultrawide"
+              "id": "height",
+              "type": "number",
+              "keywords": [
+                "resolution",
+                "vertical",
+                "aspect ratio",
+                "pixels"
+              ],
+              "titleKey": "control.height.title",
+              "subtitleKey": "control.height.subtitle",
+              "default": 1080,
+              "min": 320,
+              "max": 16384,
+              "step": 1,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.height",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
+              }
             }
           ]
         }
@@ -402,6 +451,10 @@
                 "driver": "adapter",
                 "settingKey": "sui.fix_mouse",
                 "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
               }
             },
             {
@@ -422,7 +475,11 @@
               "min": 10,
               "max": 1000,
               "step": 5,
-              "use": "std.controls.mouse_sensitivity"
+              "use": "std.controls.mouse_sensitivity",
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
+              }
             },
             {
               "id": "alt_tab",
@@ -439,6 +496,10 @@
                 "driver": "adapter",
                 "settingKey": "sui.alt_tab",
                 "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
               }
             }
           ]
@@ -579,26 +640,21 @@
           "subtitleKey": "section.fix_install.help",
           "controls": [
             {
-              "id": "install_portable_sui",
-              "type": "action_row",
+              "id": "compat_enabled",
+              "type": "toggle",
+              "titleKey": "control.compat_enabled",
+              "subtitleKey": "control.compat_enabled.help",
               "keywords": [
-                "extracted",
                 "portable",
                 "Sui",
-                "installation check"
+                "compatibility"
               ],
-              "titleKey": "control.install_portable.title",
-              "subtitleKey": "control.install_portable.subtitle",
-              "buttonLabelKey": "control.install.button",
-              "actionId": "install_portable_sui"
-            },
-            {
-              "id": "remove_sui",
-              "type": "action_row",
-              "titleKey": "control.remove.title",
-              "subtitleKey": "control.remove.subtitle",
-              "buttonLabelKey": "control.remove.button",
-              "actionId": "remove_sui"
+              "default": false,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.enabled",
+                "storage": "adapter_managed"
+              }
             },
             {
               "id": "recover_fix",
@@ -631,6 +687,10 @@
                 "driver": "adapter",
                 "settingKey": "sui.cache",
                 "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
               }
             }
           ]
@@ -645,7 +705,11 @@
               "titleKey": "preset.defaults",
               "subtitleKey": "preset.defaults.help",
               "buttonLabelKey": "preset.apply",
-              "actionId": "preset_defaults"
+              "actionId": "preset_defaults",
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
+              }
             }
           ]
         }

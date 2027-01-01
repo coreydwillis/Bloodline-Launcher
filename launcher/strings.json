@@ -114,6 +114,22 @@
     "section.support": "Troubleshooting",
     "action.open_logs": "Open launcher data folder",
     "action.open_logs.help": "Find launcher.log, crash.log and any exported diagnostic reports.",
-    "control.iso_source.help": "Choose a Polish ISO or BLOODLIN.MSI on a mounted disc."
+    "control.iso_source.help": "Choose a Polish ISO or BLOODLIN.MSI on a mounted disc.",
+    "control.display_size": "Display size",
+    "control.display_size.help": "Sets the game's aspect ratio and window dimensions. The game controls its render resolution.",
+    "section.custom_display": "Custom dimensions",
+    "size.custom": "Custom",
+    "control.compat_enabled": "Enable bundled compatibility fixes",
+    "control.compat_enabled.help": "On by default for the verified Polish edition. Applies to the selected game folder.",
+    "size.1024x768": "1024 × 768",
+    "size.1280x720": "1280 × 720",
+    "size.1280x800": "1280 × 800",
+    "size.1600x1200": "1600 × 1200",
+    "size.1920x1080": "1920 × 1080",
+    "size.1920x1200": "1920 × 1200",
+    "size.2560x1080": "2560 × 1080",
+    "size.2560x1440": "2560 × 1440",
+    "size.3440x1440": "3440 × 1440",
+    "size.3840x2160": "3840 × 2160"
   }
 }

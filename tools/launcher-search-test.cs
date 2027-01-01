@@ -9,10 +9,10 @@ internal static class LauncherSearchTest
         var manifest = ManifestLoader.Load(args[0], "windows", null, args[1]);
         string[,] cases = {
             { "brightness", "gamma" }, { "mouse speed", "sensitivity" },
-            { "widescreen", "preset_widescreen" }, { "resolution", "width" },
+            { "widescreen", "display_size" }, { "resolution", "display_size" },
             { "alt tab", "alt_tab" }, { "English subtitles", "text_source" },
             { "quieter music", "music_source" }, { "save backup", "backup_saves" },
-            { "dll", "diagnose_game" }, { "portable", "install_portable_sui" }
+            { "dll", "diagnose_game" }, { "portable", "compat_enabled" }
         };
         for (int i = 0; i < cases.GetLength(0); i++)
         {

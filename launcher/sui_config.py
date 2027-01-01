@@ -85,6 +85,9 @@ PRESETS = {
                  for key, (_, kind, default) in SETTINGS.items()},
 }
 
+DISPLAY_SIZES = {(1024, 768), (1280, 720), (1280, 800), (1600, 1200), (1920, 1080),
+                 (1920, 1200), (2560, 1080), (2560, 1440), (3440, 1440), (3840, 2160)}
+
 
 def update(game_dir, data_dir, key, value):
     update_many(game_dir, data_dir, {key: value})

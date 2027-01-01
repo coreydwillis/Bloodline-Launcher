@@ -95,6 +95,42 @@ def bundled_portable_source():
     return str(folder) if (folder / "portable-build.json").is_file() else None
 
 
+def compatibility_preference(request):
+    game, data = request.get("gameDir"), request.get("dataDir")
+    if game and data:
+        return fix_manager.record_path(Path(game), data).with_suffix(".disabled.json")
+
+
+def compatibility_state(request):
+    game, data = request.get("gameDir"), request.get("dataDir")
+    preference = compatibility_preference(request)
+    status = fix_manager.status(game, data)
+    supported = bool(preference and bundled_portable_source() and fix_manager.edition(find_executable(game)))
+    enabled = status in ("pinned", "portable") or (supported and status == "missing" and not preference.exists())
+    return supported, status, enabled
+
+
+def activate_compatibility(request):
+    preference = compatibility_preference(request)
+    game, data = request.get("gameDir"), request.get("dataDir")
+    saved = {}
+    if preference and preference.is_file():
+        saved = json.loads(preference.read_text(encoding="utf-8"))
+        if not isinstance(saved, dict):
+            raise ValueError("The saved compatibility settings are invalid.")
+        for key, value in saved.items():
+            sui_config.encode_value(key, value)
+    if fix_manager.status(game, data) == "missing":
+        fix_manager.install(game, bundled_portable_source(), data, portable=True)
+    require_verified_sui(request)
+    if saved:
+        if fix_manager.status(game, data) == "portable":
+            saved["sui.fix_paths"] = True
+        sui_config.update_many(game, data, saved)
+    if preference:
+        preference.unlink(missing_ok=True)
+
+
 def install_from_media(request, progress=None):
     settings = request.get("settings") or {}
     if not settings.get("iso_source"):
@@ -148,13 +184,19 @@ def handle(hook, request, progress=None):
             "missingFiles": [] if exe else ["Bloodline.exe"],
         })
     if hook == "read_settings":
+        keys = (request.get("payload") or {}).get("settingKeys") or []
         try:
             require_verified_sui(request)
             _, _, values, _ = sui_config.load(request.get("gameDir"))
         except (ValueError, OSError, TypeError):
-            values = {}
-        if "install.iso_source" in (request.get("payload") or {}).get("settingKeys", []):
+            values = {key: value for key, value in sui_config.PRESETS["defaults"].items() if key in keys}
+        if "install.iso_source" in keys:
             values["install.iso_source"] = selected_media(request.get("dataDir"))
+        if "sui.enabled" in keys:
+            _, _, values["sui.enabled"] = compatibility_state(request)
+        if "sui.display_size" in keys:
+            dims = values.get("sui.width", 1920), values.get("sui.height", 1080)
+            values["sui.display_size"] = "{}x{}".format(*dims) if dims in sui_config.DISPLAY_SIZES else "custom"
         if "sui.sensitivity" in values:
             values["sui.mouse_percent"] = round(values["sui.sensitivity"] * 100)
         return response({"settings": values})
@@ -168,7 +210,37 @@ def handle(hook, request, progress=None):
                 fix_manager.write_record(media_selection_path(request.get("dataDir")), {"path": value})
                 return response({"applied": True, "needsRestart": False})
             game_process.require_stopped()
+            if key == "sui.enabled":
+                if not isinstance(value, bool):
+                    raise ValueError("Expected an on or off value.")
+                supported, status, _ = compatibility_state(request)
+                if not supported:
+                    raise ValueError("Bundled fixes require the verified Polish executable and the Windows compatibility package.")
+                game, data = request.get("gameDir"), request.get("dataDir")
+                if value:
+                    activate_compatibility(request)
+                else:
+                    saved = {}
+                    if status != "missing":
+                        require_verified_sui(request)
+                        _, _, saved, _ = sui_config.load(game)
+                        fix_manager.uninstall(game, data)
+                    fix_manager.write_record(compatibility_preference(request), saved)
+                return response({"applied": True, "needsRestart": True, "refreshSettings": True})
+            if key == "sui.display_size" and value == "custom":
+                return response({"applied": True, "needsRestart": False})
+            if key == "sui.display_size" and value not in {"{}x{}".format(*size) for size in sui_config.DISPLAY_SIZES}:
+                raise ValueError("Select a supported display size.")
+            if key in {*sui_config.SETTINGS, "sui.mouse_percent", "sui.display_size"}:
+                supported, status, enabled = compatibility_state(request)
+                if supported and enabled and status == "missing":
+                    activate_compatibility(request)
             require_verified_sui(request)
+            if key == "sui.display_size":
+                width, height = map(int, value.split("x"))
+                sui_config.update_many(request.get("gameDir"), request.get("dataDir"),
+                                       {"sui.width": width, "sui.height": height})
+                return response({"applied": True, "needsRestart": True, "refreshSettings": True})
             if key == "sui.mouse_percent":
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not 10 <= value <= 1000:
                     raise ValueError("Mouse sensitivity must be between 10% and 1000%.")
@@ -201,6 +273,13 @@ def handle(hook, request, progress=None):
                            if len(candidates) == 1 else
                            f"Found {len(candidates)} candidate sources. Choose one with Browse."
                            if candidates else "No candidate sources found. Browse to an ISO or mounted BLOODLIN.MSI.")
+            elif action == "ensure_compatibility":
+                supported, status, enabled = compatibility_state(request)
+                if supported and enabled and status == "missing":
+                    game_process.require_stopped()
+                    activate_compatibility(request)
+                    return response({"message": "Bundled compatibility fixes enabled.", "refreshSettings": True})
+                return response({})
             elif action == "install_iso":
                 return install_from_media(request)
             elif action == "install_sui":
@@ -277,7 +356,7 @@ def handle(hook, request, progress=None):
             return error("missing_executable", "Bloodline.exe was not found.")
         warnings = []
         fix_status = fix_manager.status(exe.parent, request.get("dataDir"))
-        if fix_status == "missing":
+        if fix_status == "missing" and not ((pref := compatibility_preference(request)) and pref.exists()):
             warnings.append("Compatibility fixes are disabled. Use Compatibility to enable them for the verified edition.")
         elif fix_status == "unverified":
             warnings.append("The existing dinput8 files could not be verified as the pinned Sui's Fix. Check Compatibility before launching.")
