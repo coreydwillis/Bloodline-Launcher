@@ -70,6 +70,25 @@ def main():
     form = replace_once(form, '            _homePanel.UpdateStatus(statusTitle, statusSub,',
         '            if (statusSub == "<GAME_DIR>") statusSub = "Game installation selected";\n'
         '            _homePanel.UpdateStatus(statusTitle, statusSub,')
+    form = replace_once(form, '_homePanel.LaunchClicked += () => StartGame();',
+        '''_homePanel.LaunchClicked += () =>
+            {
+                if (GameReady()) StartGame();
+                else ShowPage("game");
+            };''')
+    form = replace_once(form, '_updateMessage, _session.IsVisible);', '_updateMessage, _session.IsVisible, ready);')
+    form = replace_once(form, '                if (launchDict != null)\n                    launchDict["tabOrder"] = _homePanel.LaunchBtn.TabStop ? (long)_homePanel.LaunchBtn.TabIndex : -1L;',
+        '''                if (launchDict != null)
+                {
+                    launchDict["title"] = _homePanel.LaunchBtn.TitleText;
+                    launchDict["subtitle"] = _homePanel.LaunchBtn.SubtitleText;
+                    launchDict["accessibleLabel"] = _homePanel.LaunchBtn.AccessibleName;
+                    launchDict["accessibleDescription"] = _homePanel.LaunchBtn.AccessibleDescription;
+                    launchDict["tabOrder"] = _homePanel.LaunchBtn.TabStop ? (long)_homePanel.LaunchBtn.TabIndex : -1L;
+                }''')
+    form = replace_once(form, '                                rd["tabOrder"] = (card.DesiredVisible',
+        '                                rd["visible"] = card.DesiredVisible;\n'
+        '                                rd["tabOrder"] = (card.DesiredVisible')
     form = replace_once(form, '            LaunchPlan plan;\n            try { plan = _session.AssembleLaunchPlan',
         '''            if (_runner != null) RunAdapterAction("ensure_compatibility");
             LaunchPlan plan;
@@ -86,6 +105,19 @@ def main():
             }
             _gameProc = null;""")
     (args.output / "LauncherForm.cs").write_text(form, encoding="utf-8")
+
+    home = (shell / "HomePanel.cs").read_text(encoding="utf-8-sig")
+    home = replace_once(home, 'Func<IDictionary<string, object>, bool> isVisible)',
+                        'Func<IDictionary<string, object>, bool> isVisible, bool gameReady)')
+    home = replace_once(home, '            LaunchBtn.AccessibleName = LaunchBtn.TitleText;',
+        '''            if (!gameReady && launchState == "idle") LaunchBtn.TitleText = "Install Bloodline";
+            LaunchBtn.SubtitleText = gameReady ? _manifest.Home.LaunchSubtitle : "Install from disc or ISO";
+            LaunchBtn.AccessibleName = LaunchBtn.TitleText;
+            LaunchBtn.AccessibleDescription = LaunchBtn.SubtitleText;
+            LaunchBtn.Invalidate();''')
+    home = replace_once(home, 'bool vis = isVisible(card.Spec.VisibleWhen);',
+                        'bool vis = isVisible(card.Spec.VisibleWhen) && (gameReady || card.Spec.Id != "install_game");')
+    (args.output / "HomePanel.cs").write_text(home, encoding="utf-8")
 
     dialog = (shell / "LifecycleDialogs.cs").read_text(encoding="utf-8-sig")
     dialog = replace_once(dialog, 'Action<string> onStatus)', 'Action<string> onStatus, Action<PreparationResult> onFinished)')
