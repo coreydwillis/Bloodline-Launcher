@@ -1,0 +1,21 @@
+# Allow only project files. Disc images, extracted games and patches stay local.
+/*
+!/.gitignore
+!/README.md
+!/docs/
+!/tools/
+!/launcher/
+!/tests/
+!/LICENSE
+**/__pycache__/
+**/*.pyc
+**/local-*
+**/*.iso
+**/*.bin
+**/*.cue
+**/*.mdf
+**/*.mds
+**/*.zip
+**/*.exe
+**/*.dll
+**/*.wav
