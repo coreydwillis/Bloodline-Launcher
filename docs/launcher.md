@@ -8,7 +8,7 @@ Install Python 3 with the Windows `py` launcher, Git, and Visual Studio with the
 
 ```powershell
 git clone https://github.com/coreydwillis/Psylaunch.git local-psylaunch
-git -C local-psylaunch checkout 951c461bf25f576f5d6a892ae25ee70efa3417fc
+git -C local-psylaunch checkout 0655dec983cf2628c821ab587a3c37e7d24b4c30
 .\tools\Build-Launcher.ps1
 .\tools\Build-Launcher.ps1 -Run
 ```
@@ -31,9 +31,17 @@ The release build includes the integrated compatibility layer by default. To use
 
 ## Compatibility controls
 
-Select an installed game folder in Game. Compatibility enables the integrated Windows layer for the verified Polish executable. The Home page links to its controls. Close the game before making changes.
+The Home page links to installation and compatibility. Game location uses Psylaunch's native folder selector. Compatibility enables the integrated Windows layer for the verified Polish executable. Close the game before making changes.
 
-Windows discovery checks Bloodline uninstall registrations and the `Bloodline.exe` App Paths entry in both registry views. It returns existing folders containing the executable. Portable copies can be selected manually.
+Windows discovery checks Bloodline uninstall registrations, the `Bloodline.exe` App Paths entry in both registry views, and the most recent launcher installation. Psylaunch also checks its standard locations. A single discovered installation is selected at startup. Multiple installations are presented for selection. Portable copies can be selected manually.
+
+## Layout and installation discovery
+
+Display groups aspect dimensions, display-mode suppression, gamma and aspect presets. Controls groups mouse timing, sensitivity and focus. Compatibility holds installation, recovery, folder and cache fixes. Language, Audio and Saves remain separate. Launcher contains the standard Psylaunch appearance setting. The standard gamma and mouse sensitivity controls map to the Sui INI. Sensitivity is shown as a percentage.
+
+Install game searches the current working directory, launcher or project directory, Downloads, Desktop and Documents, including OneDrive Desktop and Documents when configured. It also checks mounted optical drives. Search is nonrecursive and bounded. A single candidate is selected automatically. Use Browse for other locations or when multiple candidates are found. Candidate names alone do not establish authenticity. Installation verifies the Polish MSI and cabinet hashes before extraction. Select an existing writable destination parent. A mounted disc can be selected by its `BLOODLIN.MSI` file with `DATA1.CAB` beside it.
+
+After installation, select the new folder on Game location to launch immediately. Psylaunch can also discover the recorded installation on the next startup. Installing never silently changes an existing selected game or overwrites a `Bloodline` folder.
 
 The layer incorporates [SuiMachine’s source](../integrations/sui/README.md) with a game-local path configuration. The launcher manages installation and removal, preserves backups and refuses existing proxy files. Recover interrupted operations from Compatibility. Settings and presets require a verified managed installation. The Visual C++ x86 runtime is required.
 
@@ -48,10 +56,10 @@ On Windows, file-changing actions and save snapshots check for a running `Bloodl
 Run the consumer contract check against any local Psylaunch checkout before upgrading. The integration review is tracked in [Psylaunch #65](https://github.com/coreydwillis/Psylaunch/issues/65).
 
 ```powershell
-py -3 tools/Check-PsylaunchConsumer.py --framework .\local-psylaunch-current
+py -3 tools/Check-PsylaunchConsumer.py --framework .\local-psylaunch
 ```
 
-This checks the manifest and safe, headless adapter requests. It does not validate native UI rendering or game startup. The release build remains pinned to its tested framework until the new packaging and platform checks pass.
+This checks the manifest and safe, headless adapter requests. Native UI rendering and game startup require separate checks. The release build is pinned to the revision above.
 
 ```powershell
 py -3 -m unittest discover -s tests -v

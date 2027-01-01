@@ -7,7 +7,7 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.1",
+    "version": "0.1.0-beta.2",
     "repository": "coreydwillis/Bloodline-Launcher",
     "license": "UNLICENSED"
   },
@@ -73,6 +73,20 @@
     ],
     "rows": [
       {
+        "id": "install_game",
+        "titleKey": "home.install.title",
+        "subtitleKey": "home.install.subtitle",
+        "icon": "settings",
+        "action": {
+          "kind": "open_tab",
+          "target": "install"
+        },
+        "platforms": [
+          "windows"
+        ],
+        "platformReason": "The verified installer uses Windows Installer and SetupAPI."
+      },
+      {
         "id": "sui_setup",
         "titleKey": "home.sui.title",
         "subtitleKey": "home.sui.subtitle",
@@ -114,7 +128,14 @@
             {
               "id": "diagnose_game",
               "type": "action_row",
-              "keywords": ["troubleshoot", "errors", "dll", "crash", "log", "report"],
+              "keywords": [
+                "troubleshoot",
+                "errors",
+                "dll",
+                "crash",
+                "log",
+                "report"
+              ],
               "titleKey": "action.diagnose",
               "subtitleKey": "action.diagnose.help",
               "buttonLabelKey": "action.diagnose.button",
@@ -129,7 +150,9 @@
       "titleKey": "tab.install",
       "icon": "settings",
       "kind": "settings",
-      "platforms": ["windows"],
+      "platforms": [
+        "windows"
+      ],
       "platformReason": "The verified ISO extraction uses Windows Installer and SetupAPI.",
       "sections": [
         {
@@ -143,7 +166,18 @@
               "pickerMode": "file",
               "titleKey": "control.iso_source",
               "default": "",
-              "bind": {"driver": "launcher_json", "key": "install.iso_source"}
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "install.iso_source",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "rescan_media",
+              "type": "action_row",
+              "titleKey": "action.rescan_media",
+              "buttonLabelKey": "action.rescan_media.button",
+              "actionId": "rescan_media"
             },
             {
               "id": "iso_destination",
@@ -151,7 +185,10 @@
               "pickerMode": "directory",
               "titleKey": "control.iso_destination",
               "default": "",
-              "bind": {"driver": "launcher_json", "key": "install.iso_destination"}
+              "bind": {
+                "driver": "launcher_json",
+                "key": "install.iso_destination"
+              }
             },
             {
               "id": "install_iso",
@@ -159,6 +196,227 @@
               "titleKey": "action.install_iso",
               "buttonLabelKey": "action.install_iso.button",
               "actionId": "install_iso"
+            }
+          ]
+        }
+      ],
+      "restoreDefaults": false
+    },
+    {
+      "id": "display",
+      "titleKey": "tab.display",
+      "icon": "display",
+      "kind": "settings",
+      "restoreDefaults": false,
+      "platforms": [
+        "windows"
+      ],
+      "platformReason": "These settings require the Windows compatibility fix.",
+      "sections": [
+        {
+          "id": "display_settings",
+          "titleKey": "section.display",
+          "subtitleKey": "section.display.help",
+          "controls": [
+            {
+              "id": "width",
+              "type": "number",
+              "keywords": [
+                "resolution",
+                "horizontal",
+                "aspect ratio",
+                "pixels"
+              ],
+              "titleKey": "control.width.title",
+              "subtitleKey": "control.width.subtitle",
+              "default": 1920,
+              "min": 320,
+              "max": 16384,
+              "step": 1,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.width",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "height",
+              "type": "number",
+              "keywords": [
+                "resolution",
+                "vertical",
+                "aspect ratio",
+                "pixels"
+              ],
+              "titleKey": "control.height.title",
+              "subtitleKey": "control.height.subtitle",
+              "default": 1080,
+              "min": 320,
+              "max": 16384,
+              "step": 1,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.height",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "suppress_resolution",
+              "type": "toggle",
+              "keywords": [
+                "display mode",
+                "desktop",
+                "fullscreen",
+                "resolution"
+              ],
+              "titleKey": "control.suppress_resolution.title",
+              "subtitleKey": "control.suppress_resolution.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.suppress_resolution",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "gamma",
+              "keywords": [
+                "brightness",
+                "light",
+                "dark",
+                "display"
+              ],
+              "titleKey": "control.gamma.title",
+              "subtitleKey": "control.gamma.subtitle",
+              "default": 1.0,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.gamma",
+                "storage": "adapter_managed"
+              },
+              "min": 0.1,
+              "max": 3,
+              "step": 0.1,
+              "use": "std.display.gamma"
+            }
+          ]
+        },
+        {
+          "id": "aspect_presets",
+          "titleKey": "section.presets",
+          "controls": [
+            {
+              "id": "preset_widescreen",
+              "type": "action_row",
+              "keywords": [
+                "widescreen",
+                "16 9",
+                "aspect ratio"
+              ],
+              "titleKey": "preset.widescreen",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_widescreen"
+            },
+            {
+              "id": "preset_classic",
+              "type": "action_row",
+              "keywords": [
+                "4 3",
+                "aspect ratio",
+                "standard screen"
+              ],
+              "titleKey": "preset.classic",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_classic"
+            },
+            {
+              "id": "preset_wide_16_10",
+              "type": "action_row",
+              "titleKey": "preset.wide_16_10",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_wide_16_10"
+            },
+            {
+              "id": "preset_ultrawide",
+              "type": "action_row",
+              "titleKey": "preset.ultrawide",
+              "buttonLabelKey": "preset.apply",
+              "actionId": "preset_ultrawide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "titleKey": "tab.controls",
+      "icon": "settings",
+      "kind": "settings",
+      "restoreDefaults": false,
+      "platforms": [
+        "windows"
+      ],
+      "platformReason": "These settings require the Windows compatibility fix.",
+      "sections": [
+        {
+          "id": "input_settings",
+          "titleKey": "section.controls",
+          "controls": [
+            {
+              "id": "fix_mouse",
+              "type": "toggle",
+              "keywords": [
+                "input",
+                "mouse",
+                "fps",
+                "frame rate",
+                "camera"
+              ],
+              "titleKey": "control.fix_mouse.title",
+              "subtitleKey": "control.fix_mouse.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.fix_mouse",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "sensitivity",
+              "keywords": [
+                "mouse speed",
+                "camera",
+                "input"
+              ],
+              "titleKey": "control.sensitivity.title",
+              "subtitleKey": "control.sensitivity.subtitle",
+              "default": 100,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.mouse_percent",
+                "storage": "adapter_managed"
+              },
+              "min": 10,
+              "max": 1000,
+              "step": 5,
+              "use": "std.controls.mouse_sensitivity"
+            },
+            {
+              "id": "alt_tab",
+              "type": "toggle",
+              "keywords": [
+                "focus",
+                "switch windows",
+                "alt tab"
+              ],
+              "titleKey": "control.alt_tab.title",
+              "subtitleKey": "control.alt_tab.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.alt_tab",
+                "storage": "adapter_managed"
+              }
             }
           ]
         }
@@ -178,7 +436,12 @@
             {
               "id": "install_portable_sui",
               "type": "action_row",
-              "keywords": ["extracted", "portable", "Sui", "installation check"],
+              "keywords": [
+                "extracted",
+                "portable",
+                "Sui",
+                "installation check"
+              ],
               "titleKey": "control.install_portable.title",
               "subtitleKey": "control.install_portable.subtitle",
               "buttonLabelKey": "control.install.button",
@@ -207,36 +470,6 @@
           "titleKey": "section.presets",
           "controls": [
             {
-              "id": "preset_widescreen",
-              "type": "action_row",
-              "keywords": ["widescreen", "16 9", "aspect ratio"],
-              "titleKey": "preset.widescreen",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_widescreen"
-            },
-            {
-              "id": "preset_classic",
-              "type": "action_row",
-              "keywords": ["4 3", "aspect ratio", "standard screen"],
-              "titleKey": "preset.classic",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_classic"
-            },
-            {
-              "id": "preset_wide_16_10",
-              "type": "action_row",
-              "titleKey": "preset.wide_16_10",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_wide_16_10"
-            },
-            {
-              "id": "preset_ultrawide",
-              "type": "action_row",
-              "titleKey": "preset.ultrawide",
-              "buttonLabelKey": "preset.apply",
-              "actionId": "preset_ultrawide"
-            },
-            {
               "id": "preset_defaults",
               "type": "action_row",
               "titleKey": "preset.defaults",
@@ -252,54 +485,14 @@
           "subtitleKey": "section.compat.help",
           "controls": [
             {
-              "id": "height",
-              "type": "number",
-              "keywords": ["resolution", "vertical", "aspect ratio", "pixels"],
-              "titleKey": "control.height.title",
-              "subtitleKey": "control.height.subtitle",
-              "default": 1080,
-              "min": 320,
-              "max": 16384,
-              "step": 1,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.height",
-                "storage": "adapter_managed"
-              }
-            },
-            {
-              "id": "width",
-              "type": "number",
-              "keywords": ["resolution", "horizontal", "aspect ratio", "pixels"],
-              "titleKey": "control.width.title",
-              "subtitleKey": "control.width.subtitle",
-              "default": 1920,
-              "min": 320,
-              "max": 16384,
-              "step": 1,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.width",
-                "storage": "adapter_managed"
-              }
-            },
-            {
-              "id": "suppress_resolution",
-              "type": "toggle",
-              "keywords": ["display mode", "desktop", "fullscreen", "resolution"],
-              "titleKey": "control.suppress_resolution.title",
-              "subtitleKey": "control.suppress_resolution.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.suppress_resolution",
-                "storage": "adapter_managed"
-              }
-            },
-            {
               "id": "fix_paths",
               "type": "toggle",
-              "keywords": ["folders", "filesystem", "installation", "path"],
+              "keywords": [
+                "folders",
+                "filesystem",
+                "installation",
+                "path"
+              ],
               "titleKey": "control.fix_paths.title",
               "subtitleKey": "control.fix_paths.subtitle",
               "default": true,
@@ -310,35 +503,14 @@
               }
             },
             {
-              "id": "fix_mouse",
-              "type": "toggle",
-              "keywords": ["input", "mouse", "fps", "frame rate", "camera"],
-              "titleKey": "control.fix_mouse.title",
-              "subtitleKey": "control.fix_mouse.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.fix_mouse",
-                "storage": "adapter_managed"
-              }
-            },
-            {
-              "id": "alt_tab",
-              "type": "toggle",
-              "keywords": ["focus", "switch windows", "alt tab"],
-              "titleKey": "control.alt_tab.title",
-              "subtitleKey": "control.alt_tab.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.alt_tab",
-                "storage": "adapter_managed"
-              }
-            },
-            {
               "id": "cache",
               "type": "toggle",
-              "keywords": ["loading", "performance", "resources", "paths"],
+              "keywords": [
+                "loading",
+                "performance",
+                "resources",
+                "paths"
+              ],
               "titleKey": "control.cache.title",
               "subtitleKey": "control.cache.subtitle",
               "default": true,
@@ -347,38 +519,6 @@
                 "settingKey": "sui.cache",
                 "storage": "adapter_managed"
               }
-            },
-            {
-              "id": "gamma",
-              "type": "slider",
-              "keywords": ["brightness", "light", "dark", "display"],
-              "titleKey": "control.gamma.title",
-              "subtitleKey": "control.gamma.subtitle",
-              "default": 1.0,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.gamma",
-                "storage": "adapter_managed"
-              },
-              "min": 0.1,
-              "max": 3,
-              "step": 0.1
-            },
-            {
-              "id": "sensitivity",
-              "type": "slider",
-              "keywords": ["mouse speed", "camera", "input"],
-              "titleKey": "control.sensitivity.title",
-              "subtitleKey": "control.sensitivity.subtitle",
-              "default": 1.0,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.sensitivity",
-                "storage": "adapter_managed"
-              },
-              "min": 0.1,
-              "max": 3,
-              "step": 0.1
             }
           ]
         }
@@ -386,7 +526,8 @@
       "platforms": [
         "windows"
       ],
-      "platformReason": "Sui's Fix uses a Windows dinput8 proxy."
+      "platformReason": "Sui's Fix uses a Windows dinput8 proxy.",
+      "restoreDefaults": false
     },
     {
       "id": "language",
@@ -406,7 +547,12 @@
             {
               "id": "text_source",
               "type": "path_picker",
-              "keywords": ["English", "translation", "localization", "subtitles"],
+              "keywords": [
+                "English",
+                "translation",
+                "localization",
+                "subtitles"
+              ],
               "pickerMode": "directory",
               "titleKey": "control.text_source.title",
               "subtitleKey": "control.text_source.subtitle",
@@ -465,7 +611,12 @@
             {
               "id": "music_source",
               "type": "path_picker",
-              "keywords": ["audio", "volume", "quieter music", "sound"],
+              "keywords": [
+                "audio",
+                "volume",
+                "quieter music",
+                "sound"
+              ],
               "pickerMode": "directory",
               "titleKey": "control.music_source",
               "subtitleKey": "control.music_source.help",
@@ -521,7 +672,12 @@
             {
               "id": "backup_saves",
               "type": "action_row",
-              "keywords": ["save games", "backup", "snapshot", "configuration"],
+              "keywords": [
+                "save games",
+                "backup",
+                "snapshot",
+                "configuration"
+              ],
               "titleKey": "action.backup_saves",
               "buttonLabelKey": "action.backup_button",
               "actionId": "backup_saves"
@@ -529,7 +685,12 @@
             {
               "id": "snapshot_source",
               "type": "path_picker",
-              "keywords": ["restore", "save games", "backup", "snapshot"],
+              "keywords": [
+                "restore",
+                "save games",
+                "backup",
+                "snapshot"
+              ],
               "pickerMode": "directory",
               "titleKey": "control.snapshot_source",
               "subtitleKey": "control.snapshot_source.help",

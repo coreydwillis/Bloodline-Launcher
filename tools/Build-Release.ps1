@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $framework = (Resolve-Path -LiteralPath $FrameworkPath).Path
 $revision = (& git -C $framework rev-parse HEAD).Trim()
-if ($LASTEXITCODE -ne 0 -or $revision -ne '951c461bf25f576f5d6a892ae25ee70efa3417fc') {
+if ($LASTEXITCODE -ne 0 -or $revision -ne '0655dec983cf2628c821ab587a3c37e7d24b4c30') {
     throw 'Use the tested Psylaunch revision listed in docs/launcher.md.'
 }
 $local = Join-Path $root 'local-build'

@@ -192,6 +192,18 @@ def copy_verified_member(image, entry, destination, expected, limit):
         raise ValueError("The ISO does not match the verified Polish installer payload.")
 
 
+def copy_verified_file(source, destination, expected, limit):
+    if source.stat().st_size > limit:
+        raise ValueError("Disc file exceeds the supported size.")
+    digest = hashlib.sha256()
+    with source.open("rb") as src, destination.open("xb") as dst:
+        for chunk in iter(lambda: src.read(1024 * 1024), b""):
+            digest.update(chunk)
+            dst.write(chunk)
+    if digest.hexdigest() != expected:
+        raise ValueError("The disc does not match the verified Polish installer payload.")
+
+
 def read_msi_tables(msi):
     """Read three MSI tables through Windows Installer's read-only database API."""
     if os.name != "nt":
@@ -262,14 +274,19 @@ def install_iso(image, parent):
     destination = parent / "Bloodline"
     if destination.exists() or destination.is_symlink():
         raise ValueError("The destination already contains a Bloodline folder. Choose another location.")
-    members = iso_root_files(image)
-    if "BLOODLIN.MSI" not in members or "DATA1.CAB" not in members:
+    mounted = image.name.casefold() == "bloodlin.msi"
+    members = None if mounted else iso_root_files(image)
+    if not mounted and ("BLOODLIN.MSI" not in members or "DATA1.CAB" not in members):
         raise ValueError("This ISO does not contain the supported Polish installer payload.")
     with tempfile.TemporaryDirectory(prefix="bloodline-install-", dir=parent) as temp:
         temp = Path(temp)
         msi, cab, game = temp / "BLOODLIN.MSI", temp / "DATA1.CAB", temp / "game"
-        copy_verified_member(image, members["BLOODLIN.MSI"], msi, MSI_SHA256, 32 * 1024 * 1024)
-        copy_verified_member(image, members["DATA1.CAB"], cab, CAB_SHA256, 2 * 1024**3)
+        if mounted:
+            copy_verified_file(image, msi, MSI_SHA256, 32 * 1024 * 1024)
+            copy_verified_file(image.parent / "DATA1.CAB", cab, CAB_SHA256, 2 * 1024**3)
+        else:
+            copy_verified_member(image, members["BLOODLIN.MSI"], msi, MSI_SHA256, 32 * 1024 * 1024)
+            copy_verified_member(image, members["DATA1.CAB"], cab, CAB_SHA256, 2 * 1024**3)
         files, _ = file_map(read_msi_tables(msi))
         if not any(parts == ("Bloodline.exe",) for parts, _ in files.values()):
             raise ValueError("The MSI has no expected game executable.")

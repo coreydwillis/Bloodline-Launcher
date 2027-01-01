@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 if __package__:
-    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery, game_process, iso_install
+    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery, game_process, iso_install, media_discovery
 else:
     import sui_config
     import fix_manager
@@ -16,6 +16,37 @@ else:
     import game_discovery
     import game_process
     import iso_install
+    import media_discovery
+
+
+def media_selection_path(data_dir):
+    if not data_dir:
+        raise ValueError("Missing launcher data directory.")
+    return Path(data_dir) / "media-selection.json"
+
+
+def selected_media(data_dir):
+    path = media_selection_path(data_dir)
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        source = record.get("path")
+        if isinstance(source, str) and (not source or Path(source).is_file()):
+            return source
+    except (OSError, ValueError, AttributeError):
+        pass
+    candidates = media_discovery.discover()
+    return candidates[0] if len(candidates) == 1 else ""
+
+
+def installed_locations(data_dir):
+    locations = game_discovery.registered_locations()
+    if data_dir:
+        try:
+            record = json.loads((Path(data_dir) / "installed-game.json").read_text(encoding="utf-8"))
+            locations.append((record.get("path"), "launcher-install"))
+        except (OSError, ValueError, AttributeError):
+            pass
+    return locations
 
 
 def response(result):
@@ -59,7 +90,7 @@ def handle(hook, request):
            for key in ("settings", "payload")):
         return error("invalid_request", "Settings and payload must be objects.")
     if hook == "detect_game":
-        return response({"candidates": game_discovery.candidates(game_discovery.registered_locations())})
+        return response({"candidates": game_discovery.candidates(installed_locations(request.get("dataDir")))})
     if hook == "verify_edition":
         exe = find_executable(request.get("gameDir"))
         edition = fix_manager.edition(exe)
@@ -77,17 +108,31 @@ def handle(hook, request):
             _, _, values, _ = sui_config.load(request.get("gameDir"))
         except (ValueError, OSError, TypeError):
             values = {}
+        if "install.iso_source" in (request.get("payload") or {}).get("settingKeys", []):
+            values["install.iso_source"] = selected_media(request.get("dataDir"))
+        if "sui.sensitivity" in values:
+            values["sui.mouse_percent"] = round(values["sui.sensitivity"] * 100)
         return response({"settings": values})
     if hook == "on_setting_changed":
         payload = request.get("payload") or {}
         try:
+            key, value = payload.get("settingKey"), payload.get("value")
+            if key == "install.iso_source":
+                if not isinstance(value, str) or len(value) > 32767 or "\0" in value:
+                    raise ValueError("Select a valid ISO or mounted installer file.")
+                fix_manager.write_record(media_selection_path(request.get("dataDir")), {"path": value})
+                return response({"applied": True, "needsRestart": False})
             game_process.require_stopped()
             require_verified_sui(request)
+            if key == "sui.mouse_percent":
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not 10 <= value <= 1000:
+                    raise ValueError("Mouse sensitivity must be between 10% and 1000%.")
+                key, value = "sui.sensitivity", value / 100
             if (payload.get("settingKey") == "sui.fix_paths" and payload.get("value") is False
                     and fix_manager.status(request.get("gameDir"), request.get("dataDir")) == "portable"):
                 raise ValueError("The portable fix requires folder creation fixes to remain enabled.")
             sui_config.update(request.get("gameDir"), request.get("dataDir"),
-                              payload.get("settingKey"), payload.get("value"))
+                              key, value)
         except (ValueError, OSError, TypeError) as exc:
             message = str(exc) if isinstance(exc, ValueError) else "Could not update the configuration."
             return error("configuration_unavailable", message)
@@ -100,11 +145,25 @@ def handle(hook, request):
                           "restore_saves", "install_music", "remove_music", "recover_music",
                           "install_text", "remove_text", "recover_text"}:
                 game_process.require_stopped()
-            if action == "install_iso":
+            if action == "rescan_media":
+                candidates = media_discovery.discover()
+                fix_manager.write_record(media_selection_path(request.get("dataDir")),
+                                         {"path": candidates[0] if len(candidates) == 1 else ""})
+                message = ("One candidate source selected. It will be verified during installation."
+                           if len(candidates) == 1 else
+                           f"Found {len(candidates)} candidate sources. Choose one with Browse."
+                           if candidates else "No candidate sources found. Browse to an ISO or mounted BLOODLIN.MSI.")
+            elif action == "install_iso":
                 settings = request.get("settings") or {}
                 destination = iso_install.install_iso(settings.get("iso_source"), settings.get("iso_destination"))
+                if request.get("dataDir"):
+                    try:
+                        fix_manager.write_record(Path(request["dataDir"]) / "installed-game.json",
+                                                 {"path": str(destination.resolve())})
+                    except OSError:
+                        pass
                 source = bundled_portable_source()
-                message = f"Game files installed at {destination}. Select this folder on the Game page."
+                message = f"Game files installed at {destination}. Select this folder on Game location to launch."
                 if source:
                     try:
                         fix_manager.install(destination, source, request.get("dataDir"), portable=True)

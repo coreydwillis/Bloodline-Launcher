@@ -44,7 +44,7 @@ def main():
         if path.is_file():
             hashes[path.relative_to(a.output).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     inventory = {"schemaVersion": 1, "productVersion": data["product"]["version"],
-                 "psylaunchRevision": "951c461bf25f576f5d6a892ae25ee70efa3417fc",
+                 "psylaunchRevision": "0655dec983cf2628c821ab587a3c37e7d24b4c30",
                  "pythonVersion": platform.python_version(), "architecture": platform.machine(),
                  "pyinstallerVersion": dist.version, "sha256": hashes}
     (a.output / "release-manifest.json").write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
