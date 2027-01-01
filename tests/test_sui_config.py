@@ -58,6 +58,9 @@ class SuiConfigTests(unittest.TestCase):
         self.assertIn(previous, [p.read_bytes() for p in (self.data / "sui-config-backups").glob("*.ini")])
 
     def test_adapter_round_trip(self):
+        stopped = patch("launcher.game_process.is_running", return_value=False)
+        stopped.start()
+        self.addCleanup(stopped.stop)
         pin = patch.object(fix_manager, "SUI_DLL_SHA256", fix_manager.digest(b"fixture"))
         pin.start()
         self.addCleanup(pin.stop)
@@ -71,6 +74,9 @@ class SuiConfigTests(unittest.TestCase):
         self.assertFalse(result["result"]["settings"]["sui.alt_tab"])
 
     def test_adapter_preserves_unverified_proxy_and_config(self):
+        stopped = patch("launcher.game_process.is_running", return_value=False)
+        stopped.start()
+        self.addCleanup(stopped.stop)
         base = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
         result = adapter.handle("read_settings", {**base, "hook": "read_settings"})
         self.assertEqual(result["result"]["settings"], {})

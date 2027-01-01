@@ -48,6 +48,8 @@ The launcher can remove its own installation when the proxy still matches the re
 
 Settings and presets require a verified pinned or managed portable proxy. An unrecognized `dinput8.dll` leaves its configuration untouched.
 
+On Windows, file-changing actions and save snapshots check for a running `Bloodline.exe` and ask you to close it first. The check covers any copy of Bloodline. Read-only diagnostics and previews remain available. The check cannot prevent the game from starting during an operation.
+
 The upstream build reports Polish-only testing. The launcher recognizes the inspected Polish executable by hash and warns before launching without the fix or with unverified proxy files. Other executable builds can still launch without the managed fix. No full gameplay test has been performed. Close the game before editing settings or installing a fix. Installation requires write access to the selected game folder.
 
 ## Verification

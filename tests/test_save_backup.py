@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from launcher import adapter, save_backup
 
@@ -57,6 +58,9 @@ class SaveBackupTests(unittest.TestCase):
             save_backup.backup(self.game, self.game / "Save" / "backups")
 
     def test_adapter_actions(self):
+        stopped = patch("launcher.game_process.is_running", return_value=False)
+        stopped.start()
+        self.addCleanup(stopped.stop)
         base = {"protocolVersion": 1, "hook": "run_action", "gameDir": str(self.game),
                 "dataDir": str(self.data)}
         result = adapter.handle("run_action", {**base, "payload": {"actionId": "backup_saves"}})

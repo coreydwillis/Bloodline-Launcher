@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 if __package__:
-    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery
+    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay, game_discovery, game_process
 else:
     import sui_config
     import fix_manager
@@ -14,6 +14,7 @@ else:
     import runtime_inspect
     import music_overlay
     import game_discovery
+    import game_process
 
 
 def response(result):
@@ -71,6 +72,7 @@ def handle(hook, request):
     if hook == "on_setting_changed":
         payload = request.get("payload") or {}
         try:
+            game_process.require_stopped()
             require_verified_sui(request)
             if (payload.get("settingKey") == "sui.fix_paths" and payload.get("value") is False
                     and fix_manager.status(request.get("gameDir"), request.get("dataDir")) == "portable"):
@@ -84,6 +86,11 @@ def handle(hook, request):
     if hook == "run_action":
         action = (request.get("payload") or {}).get("actionId")
         try:
+            if action in {"install_sui", "install_portable_sui", "remove_sui", "recover_sui",
+                          "preset_widescreen", "preset_classic", "preset_defaults", "backup_saves",
+                          "restore_saves", "install_music", "remove_music", "recover_music",
+                          "install_text", "remove_text", "recover_text"}:
+                game_process.require_stopped()
             if action == "install_sui":
                 source = (request.get("settings") or {}).get("fix_source")
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"))
@@ -146,8 +153,8 @@ def handle(hook, request):
             else:
                 return error("unknown_action", "Unknown launcher action.")
         except (ValueError, OSError, TypeError) as exc:
-            message = str(exc) if isinstance(exc, ValueError) else "Could not complete the fix operation."
-            return error("fix_unavailable", message)
+            message = str(exc) if isinstance(exc, ValueError) else "Could not complete the requested operation."
+            return error("operation_unavailable", message)
         return response({"message": message, "refreshSettings": True})
     if hook == "build_launch_plan":
         if request.get("platform") != "windows":
