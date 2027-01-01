@@ -1,0 +1,3 @@
+LIBRARY BloodlineOverlay
+EXPORTS
+    BloodlineOverlayRender=_BloodlineOverlayRender@8

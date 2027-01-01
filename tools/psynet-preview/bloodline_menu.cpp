@@ -15,7 +15,9 @@ BloodlineMenu::BloodlineMenu() {
 }
 
 void BloodlineMenu::set_gamma(float observed, bool available) {
-    available_ = available && std::isfinite(observed) && observed >= 0.3f && observed <= 4.0f;
+    const bool valid = available && std::isfinite(observed) && observed >= 0.3f && observed <= 4.0f;
+    if (valid == available_ && (!valid || observed == gamma_)) return;
+    available_ = valid;
     if (available_) gamma_ = observed;
     rebuild();
 }

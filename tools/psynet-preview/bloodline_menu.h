@@ -10,6 +10,7 @@ public:
     BloodlineMenu();
     void set_gamma(float observed, bool available);
     void set_open(bool open);
+    bool open() const noexcept { return menu_.open(); }
     psynet_ui::QuickMenuStepResult step(const psynet_ui::ProcessedInput& input, bool activate_held, float dt);
     psynet_ui::OverlayFrameState frame(int width, int height) const;
     struct GammaRequest { std::uint64_t id; float value; };

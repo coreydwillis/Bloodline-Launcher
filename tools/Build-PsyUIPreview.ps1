@@ -22,7 +22,7 @@ if (!$cmake) {
 $build = Join-Path $root 'local-build/psynet-preview'
 & $cmake -S (Join-Path $PSScriptRoot 'psynet-preview') -B $build -A Win32 "-DPSYNET_UI_SOURCE=$source"
 if ($LASTEXITCODE) { throw 'Preview configuration failed.' }
-& $cmake --build $build --config Release --target bloodline_ui_preview bloodline_menu_test bloodline_overlay_gl_test
+& $cmake --build $build --config Release --target bloodline_ui_preview bloodline_menu_test bloodline_overlay_gl_test bloodline_overlay_plugin
 if ($LASTEXITCODE) { throw 'Preview build failed.' }
 & $cmake --build $build --config Release --target RUN_TESTS
 if ($LASTEXITCODE) { throw 'Preview test failed.' }

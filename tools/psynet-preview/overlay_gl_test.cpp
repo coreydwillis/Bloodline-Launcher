@@ -10,7 +10,7 @@
 #include <vector>
 
 // A hidden, test-owned window. No game process or game files are used.
-int main() {
+int main(int argc, char** argv) {
     constexpr int w = 160, h = 100;
     HINSTANCE instance = GetModuleHandleW(nullptr);
     WNDCLASSW wc{};
@@ -88,6 +88,15 @@ int main() {
         renderer.release();
     }
     glDeleteTextures(1, &original_texture);
+    if (argc > 1) {
+        HMODULE plugin = LoadLibraryA(argv[1]);
+        using Render = void (WINAPI*)(HDC, double*);
+        auto render = plugin ? reinterpret_cast<Render>(GetProcAddress(plugin, "BloodlineOverlayRender")) : nullptr;
+        double gamma = 1.0;
+        if (!render) result = 12;
+        else { render(dc, &gamma); if (gamma != 1.0) result = 13; }
+        if (plugin) FreeLibrary(plugin);
+    }
     wglMakeCurrent(nullptr, nullptr); wglDeleteContext(ctx);
     ReleaseDC(window, dc); DestroyWindow(window); UnregisterClassW(wc.lpszClassName, instance);
     std::printf("Bloodline OpenGL overlay test: %s (%d)\n", result ? "failed" : "passed", result);
