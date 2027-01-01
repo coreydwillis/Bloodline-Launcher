@@ -1,4 +1,5 @@
 import hashlib
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -84,8 +85,21 @@ class MediaDiscoveryTests(unittest.TestCase):
             game.mkdir()
             (game / "Bloodline.exe").touch()
             adapter.fix_manager.write_record(root / "installed-game.json", {"path": str(game)})
-            with patch.object(adapter.game_discovery, "registered_locations", return_value=[]):
+            with patch.object(adapter.game_discovery, "registered_locations", return_value=[]), \
+                 patch.object(adapter, "standard_install_parent", return_value=root / "Programs"):
                 result = adapter.handle("detect_game", {"protocolVersion": 1, "hook": "detect_game", "dataDir": tmp})
+            self.assertEqual(result["result"]["candidates"][0]["path"], str(game.resolve()))
+
+    @unittest.skipUnless(os.name == "nt", "Windows Programs folder")
+    def test_standard_parent_and_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
+            parent = Path(tmp) / "Programs"
+            self.assertEqual(adapter.standard_install_parent(), parent)
+            game = parent / "Bloodline"
+            game.mkdir(parents=True)
+            (game / "Bloodline.exe").touch()
+            with patch.object(adapter.game_discovery, "registered_locations", return_value=[]):
+                result = adapter.handle("detect_game", {"protocolVersion": 1, "hook": "detect_game"})
             self.assertEqual(result["result"]["candidates"][0]["path"], str(game.resolve()))
 
     def test_sensitivity_percent_conversion(self):

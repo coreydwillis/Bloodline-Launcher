@@ -2,6 +2,7 @@
 """Psylaunch protocol adapter for Bloodline."""
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 if __package__:
@@ -25,6 +26,14 @@ def media_selection_path(data_dir):
     return Path(data_dir) / "media-selection.json"
 
 
+def standard_install_parent():
+    """The per-user Windows Programs directory, created only on installation."""
+    local = os.environ.get("LOCALAPPDATA")
+    if os.name != "nt" or not local or not Path(local).is_absolute():
+        raise ValueError("The Windows per-user Programs folder is unavailable.")
+    return Path(local) / "Programs"
+
+
 def selected_media(data_dir):
     path = media_selection_path(data_dir)
     try:
@@ -40,6 +49,10 @@ def selected_media(data_dir):
 
 def installed_locations(data_dir):
     locations = game_discovery.registered_locations()
+    try:
+        locations.append((str(standard_install_parent() / "Bloodline"), "standard-location"))
+    except ValueError:
+        pass
     if data_dir:
         try:
             record = json.loads((Path(data_dir) / "installed-game.json").read_text(encoding="utf-8"))
@@ -155,7 +168,11 @@ def handle(hook, request):
                            if candidates else "No candidate sources found. Browse to an ISO or mounted BLOODLIN.MSI.")
             elif action == "install_iso":
                 settings = request.get("settings") or {}
-                destination = iso_install.install_iso(settings.get("iso_source"), settings.get("iso_destination"))
+                if not settings.get("iso_source"):
+                    raise ValueError("Select an ISO or mounted BLOODLIN.MSI first.")
+                parent = standard_install_parent()
+                parent.mkdir(parents=True, exist_ok=True)
+                destination = iso_install.install_iso(settings.get("iso_source"), parent)
                 if request.get("dataDir"):
                     try:
                         fix_manager.write_record(Path(request["dataDir"]) / "installed-game.json",
@@ -163,13 +180,13 @@ def handle(hook, request):
                     except OSError:
                         pass
                 source = bundled_portable_source()
-                message = f"Game files installed at {destination}. Select this folder on Game location to launch."
+                message = f"Game installed and selected at {destination}."
                 if source:
                     try:
                         fix_manager.install(destination, source, request.get("dataDir"), portable=True)
                         message += " Compatibility fixes were enabled."
                     except (ValueError, OSError, TypeError):
-                        message += " Compatibility setup failed. Enable fixes in Compatibility after selecting the folder."
+                        message += " Compatibility setup failed. Enable fixes in Compatibility."
                 else:
                     message += " Build or install the bundled compatibility layer before enabling fixes."
             elif action == "install_sui":
@@ -236,7 +253,10 @@ def handle(hook, request):
         except (ValueError, OSError, TypeError) as exc:
             message = str(exc) if isinstance(exc, ValueError) else "Could not complete the requested operation."
             return error("operation_unavailable", message)
-        return response({"message": message, "refreshSettings": True})
+        result = {"message": message, "refreshSettings": True}
+        if action == "install_iso":
+            result["selectedGameDir"] = str(destination.resolve())
+        return response(result)
     if hook == "build_launch_plan":
         if request.get("platform") != "windows":
             return error("unsupported_platform", "Windows testing is required first.")

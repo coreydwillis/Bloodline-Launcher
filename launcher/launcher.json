@@ -7,7 +7,7 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.3",
+    "version": "0.1.0-beta.4",
     "repository": "coreydwillis/Bloodline-Launcher",
     "license": "UNLICENSED",
     "links": {
@@ -184,17 +184,6 @@
               "titleKey": "action.rescan_media",
               "buttonLabelKey": "action.rescan_media.button",
               "actionId": "rescan_media"
-            },
-            {
-              "id": "iso_destination",
-              "type": "path_picker",
-              "pickerMode": "directory",
-              "titleKey": "control.iso_destination",
-              "default": "",
-              "bind": {
-                "driver": "launcher_json",
-                "key": "install.iso_destination"
-              }
             },
             {
               "id": "install_iso",

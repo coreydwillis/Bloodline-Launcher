@@ -40,6 +40,24 @@ def main():
         drivers = replace_once(drivers, 'UpdateChannel = "stable";\n            CheckUpdatesOnStart = true;',
                                'UpdateChannel = "prerelease";\n            CheckUpdatesOnStart = true;')
     (args.output / "Drivers.cs").write_text(drivers, encoding="utf-8")
+    form = (args.framework / "platforms/windows/Shell/LauncherForm.cs").read_text(encoding="utf-8-sig")
+    start = form.index('else if (!string.IsNullOrEmpty(binding.ActionId) && _runner != null)')
+    end = form.index('        void GenerateProblemReport()', start)
+    action = form[start:end]
+    action = replace_once(action, '                    object msg, refObj;', '''                    object selected;
+                    if (res.Result.TryGetValue("selectedGameDir", out selected) && selected is string)
+                    {
+                        string path = (string)selected;
+                        List<string> missing;
+                        if (Path.IsPathRooted(path) && GameInstaller.HasFileMarkers(path, _manifest, out missing))
+                        {
+                            _session.SetGameDir(path);
+                            RefreshAll();
+                        }
+                    }
+                    object msg, refObj;''')
+    form = form[:start] + action + form[end:]
+    (args.output / "LauncherForm.cs").write_text(form, encoding="utf-8")
     numeric = version.split("-")[0] + ".0"
     (args.output / "AssemblyInfo.cs").write_text(
         'using System.Reflection;\n'

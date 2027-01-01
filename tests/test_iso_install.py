@@ -50,18 +50,23 @@ class IsoTests(unittest.TestCase):
                 iso_install.iso_root_files(image)
             (root / "Bloodline").mkdir()
             if iso_install.os.name == "nt":
-                with self.assertRaisesRegex(ValueError, "already contains"):
+                with self.assertRaisesRegex(ValueError, "already exists"):
                     iso_install.install_iso(image, root)
 
     def test_adapter_installs_and_reports_fix_failure(self):
-        request = {"protocolVersion": 1, "hook": "run_action", "dataDir": "data",
-                   "settings": {"iso_source": "disc.iso", "iso_destination": "parent"},
-                   "payload": {"actionId": "install_iso"}}
-        with patch.object(adapter.game_process, "require_stopped"), \
-             patch.object(adapter.iso_install, "install_iso", return_value=Path("parent/Bloodline")) as install, \
-             patch.object(adapter, "bundled_portable_source", return_value="bundle"), \
-             patch.object(adapter.fix_manager, "install", side_effect=ValueError("fixture")):
-            result = adapter.handle("run_action", request)
-            install.assert_called_once_with("disc.iso", "parent")
-            self.assertTrue(result["ok"])
-            self.assertIn("Compatibility setup failed", result["result"]["message"])
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = Path(tmp) / "Programs"
+            request = {"protocolVersion": 1, "hook": "run_action", "dataDir": str(Path(tmp) / "data"),
+                       "settings": {"iso_source": "disc.iso", "iso_destination": "ignored"},
+                       "payload": {"actionId": "install_iso"}}
+            with patch.object(adapter.game_process, "require_stopped"), \
+                 patch.object(adapter, "standard_install_parent", return_value=parent), \
+                 patch.object(adapter.iso_install, "install_iso", return_value=parent / "Bloodline") as install, \
+                 patch.object(adapter, "bundled_portable_source", return_value="bundle"), \
+                 patch.object(adapter.fix_manager, "install", side_effect=ValueError("fixture")):
+                result = adapter.handle("run_action", request)
+                install.assert_called_once_with("disc.iso", parent)
+                self.assertTrue(parent.is_dir())
+                self.assertTrue(result["ok"])
+                self.assertEqual(result["result"]["selectedGameDir"], str((parent / "Bloodline").resolve()))
+                self.assertIn("Compatibility setup failed", result["result"]["message"])

@@ -113,8 +113,10 @@ def extract_cabinet(cab, root, files):
                     return 2
                 parts, size = files[info.Name]
                 target = destinations[info.Name]
-                if len(str(target)) >= 260 or info.Size != size:
-                    raise ValueError("Cabinet size or target path is invalid.")
+                if len(str(target)) >= 260:
+                    raise ValueError("The installation path exceeds the Windows cabinet extractor's path limit.")
+                if info.Size != size:
+                    raise ValueError("The cabinet file size does not match the MSI.")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 info.Target = str(target)
                 seen.add(info.Name)
@@ -267,20 +269,23 @@ def install_iso(image, parent):
     if os.name != "nt":
         raise ValueError("ISO installation requires Windows.")
     if not image or not parent:
-        raise ValueError("Select an ISO and an existing destination folder.")
+        raise ValueError("Select an ISO or mounted installer first.")
     image, parent = Path(image).resolve(), Path(parent).resolve()
-    if not image.is_file() or not parent.is_dir():
-        raise ValueError("Select an existing ISO and destination folder.")
+    if not image.is_file():
+        raise ValueError("The selected installation media was not found.")
+    if not parent.is_dir():
+        raise ValueError("The standard installation folder is unavailable.")
     destination = parent / "Bloodline"
     if destination.exists() or destination.is_symlink():
-        raise ValueError("The destination already contains a Bloodline folder. Choose another location.")
+        raise ValueError("The standard Bloodline folder already exists. Existing files were left untouched.")
     mounted = image.name.casefold() == "bloodlin.msi"
     members = None if mounted else iso_root_files(image)
     if not mounted and ("BLOODLIN.MSI" not in members or "DATA1.CAB" not in members):
         raise ValueError("This ISO does not contain the supported Polish installer payload.")
-    with tempfile.TemporaryDirectory(prefix="bloodline-install-", dir=parent) as temp:
+    # Keep the staging path short for SetupAPI's MAX_PATH-sized cabinet target.
+    with tempfile.TemporaryDirectory(prefix="bl-", dir=parent) as temp:
         temp = Path(temp)
-        msi, cab, game = temp / "BLOODLIN.MSI", temp / "DATA1.CAB", temp / "game"
+        msi, cab, game = temp / "BLOODLIN.MSI", temp / "DATA1.CAB", temp / "g"
         if mounted:
             copy_verified_file(image, msi, MSI_SHA256, 32 * 1024 * 1024)
             copy_verified_file(image.parent / "DATA1.CAB", cab, CAB_SHA256, 2 * 1024**3)

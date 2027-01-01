@@ -26,7 +26,7 @@ $fw = Join-Path $env:WINDIR 'Microsoft.NET/Framework/v4.0.30319'
 $refs = @('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll') | ForEach-Object { "/reference:$fw\$_" }
 $sources = @(
     Get-ChildItem (Join-Path $windows 'Core/*.cs') | Where-Object { $_.Name -notin @('SelfUpdater.cs', 'Drivers.cs') } | ForEach-Object FullName
-    Get-ChildItem (Join-Path $windows 'Shell/*.cs') | ForEach-Object FullName
+    Get-ChildItem (Join-Path $windows 'Shell/*.cs') | Where-Object { $_.Name -ne 'LauncherForm.cs' } | ForEach-Object FullName
     Get-ChildItem (Join-Path $stage '*.cs') | ForEach-Object FullName
     (Join-Path $PSScriptRoot 'windows/BloodlineGitHubAuth.cs')
 )
