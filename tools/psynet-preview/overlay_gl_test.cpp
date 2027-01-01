@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <GL/gl.h>
 #include "overlay_gl.h"
+#include "overlay_context.h"
 #include "psynet_ui/quick_menu.h"
 
 #include <cmath>
@@ -11,6 +12,10 @@
 
 // A hidden, test-owned window. No game process or game files are used.
 int main(int argc, char** argv) {
+    OverlayContextGuard<void*> guard;
+    int first = 0, second = 0;
+    if (guard.accept(nullptr) || !guard.accept(&first) || !guard.accept(&first) ||
+        guard.accept(&second) || guard.accept(&first)) return 14;
     constexpr int w = 160, h = 100;
     HINSTANCE instance = GetModuleHandleW(nullptr);
     WNDCLASSW wc{};

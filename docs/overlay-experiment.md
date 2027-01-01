@@ -20,10 +20,18 @@ py -3 tools/overlay_playtest.py --iso 'C:\path\spx-blpl.iso' --tables 'C:\path\m
 
 The tool extracts the inspected Polish ISO into a new directory, checks the executable and build hashes, and stages the proxy, plugin and game-local `Bloodline.ini`. It never starts the game or changes an existing installation. Allow roughly 2 GB of temporary space plus the extracted copy. Keep the test folder separate from any primary installation.
 
+Create a Windows shortcut from the command line with the required working directory:
+
+```powershell
+.\tools\New-GameShortcut.ps1 -GameDir .\local-playtest-overlay
+```
+
+The shortcut is saved under `local-build`. Use `-ShortcutPath` to choose a different new `.lnk` file. Creating it does not launch the game.
+
 ## Test plan
 
 Start only the isolated copy with its own directory as the working directory. The Visual C++ x86 runtime is required. Check startup and the original game menu first. The prototype uses F2 to toggle the overlay, Up and Down to select a gamma action, Enter to apply it, and Escape to close it. Gamma changes are passed to Sui and written to the test copy's `dinput8.ini` by Sui.
 
 The prototype currently polls keys while its game window is foreground. The game can also receive those keys. Check for conflicting game actions and menus before continuing. The plugin skips rendering when the viewport, backbuffer or framebuffer does not match its expectations. Verify focus loss, resizing, alt-tab, save/load and desktop restoration on exit. Stop testing if input or display behavior is disrupted.
 
-The build has no verified game input capture, pause detection or context recreation handling. Its hash record checks integrity of local build files. It does not authenticate third-party binaries. Build from the pinned sources yourself and review upstream notices before redistribution.
+The build has no verified game input capture or pause detection. If the current OpenGL context changes, the plugin stops responding for the rest of the process to avoid using stale resources. Context handle reuse cannot be detected by this check. Its hash record checks integrity of local build files. It does not authenticate third-party binaries. Build from the pinned sources yourself and review upstream notices before redistribution.

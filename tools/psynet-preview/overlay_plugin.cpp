@@ -5,6 +5,7 @@
 
 #include "bloodline_menu.h"
 #include "overlay_gl.h"
+#include "overlay_context.h"
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -14,6 +15,7 @@ namespace {
 struct PluginState {
     BloodlineMenu menu;
     BloodlineOverlayGL renderer;
+    OverlayContextGuard<HGLRC> context;
     std::array<bool, 5> previous{};
     bool focused = false;
 };
@@ -46,16 +48,25 @@ bool expected_backbuffer(HWND window) {
 // Called only by the experimental Sui SwapBuffers detour on the render thread.
 // This prototype does not suppress the game's own input handling.
 extern "C" void WINAPI BloodlineOverlayRender(HDC dc, double* gamma) try {
-    if (!dc || !gamma || !std::isfinite(*gamma) || !wglGetCurrentContext()) return;
+    if (!dc || !gamma || !std::isfinite(*gamma)) return;
+    const HGLRC context = wglGetCurrentContext();
+    static PluginState* state = nullptr; // Process lifetime. No GL calls from DllMain.
+    if (!context) {
+        if (state) { state->menu.set_open(false); state->focused = false; }
+        return;
+    }
     HWND window = WindowFromDC(dc);
     DWORD process = 0;
     if (window) GetWindowThreadProcessId(window, &process);
     const bool focused = window && process == GetCurrentProcessId() && GetForegroundWindow() == window &&
                          expected_backbuffer(window);
-    static PluginState* state = nullptr; // Process lifetime. No GL calls from DllMain.
     if (!focused && !state) return;
     if (!state) state = new PluginState;
     if (!focused) {
+        state->menu.set_open(false); state->focused = false;
+        return;
+    }
+    if (!state->context.accept(context)) {
         state->menu.set_open(false); state->focused = false;
         return;
     }
