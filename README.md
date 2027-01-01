@@ -18,6 +18,8 @@ The Language page previews and installs the supplied [English text overlay](docs
 
 The Saves page supports local [save and configuration snapshots](docs/saves.md).
 
+The Audio page can install the supplied [quieter-music patch](docs/audio.md) with backup and recovery. It excludes the separate dubbing files.
+
 Use **Check installation** on the Game page for [local diagnostics](docs/diagnostics.md).
 
 An isolated Polish test copy has been prepared locally. A [portable Sui build](docs/playtest.md) provides game-local path configuration for extracted copies. Its runtime behavior remains under test.

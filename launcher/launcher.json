@@ -403,6 +403,61 @@
       ]
     },
     {
+      "id": "audio",
+      "titleKey": "tab.audio",
+      "icon": "settings",
+      "kind": "settings",
+      "sections": [
+        {
+          "id": "music_patch",
+          "titleKey": "section.music",
+          "subtitleKey": "section.music.help",
+          "controls": [
+            {
+              "id": "music_source",
+              "type": "path_picker",
+              "pickerMode": "directory",
+              "titleKey": "control.music_source",
+              "subtitleKey": "control.music_source.help",
+              "default": "",
+              "bind": {
+                "driver": "launcher_json",
+                "key": "music.source"
+              }
+            },
+            {
+              "id": "preview_music",
+              "type": "action_row",
+              "titleKey": "action.preview_music",
+              "buttonLabelKey": "control.preview_text.button",
+              "actionId": "preview_music"
+            },
+            {
+              "id": "install_music",
+              "type": "action_row",
+              "titleKey": "action.install_music",
+              "buttonLabelKey": "control.install_text.button",
+              "actionId": "install_music"
+            },
+            {
+              "id": "remove_music",
+              "type": "action_row",
+              "titleKey": "action.remove_music",
+              "buttonLabelKey": "control.remove_text.button",
+              "actionId": "remove_music"
+            },
+            {
+              "id": "recover_music",
+              "type": "action_row",
+              "titleKey": "action.recover_music",
+              "buttonLabelKey": "control.recover_text.button",
+              "actionId": "recover_music"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "saves",
       "titleKey": "tab.saves",
       "icon": "settings",

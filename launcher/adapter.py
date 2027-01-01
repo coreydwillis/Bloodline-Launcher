@@ -5,13 +5,14 @@ import json
 from pathlib import Path
 import sys
 if __package__:
-    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect
+    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect, music_overlay
 else:
     import sui_config
     import fix_manager
     import text_overlay
     import save_backup
     import runtime_inspect
+    import music_overlay
 
 
 def response(result):
@@ -97,6 +98,20 @@ def handle(hook, request):
             elif action == "diagnose_game":
                 report = runtime_inspect.write_report(request.get("gameDir"), request.get("dataDir"))
                 message = f"Local diagnostics saved at {report}. No data was sent."
+            elif action == "preview_music":
+                source = (request.get("settings") or {}).get("music_source")
+                _, _, entries = music_overlay.plan(request.get("gameDir"), source)
+                message = f"Verified {len(entries)} quieter-music files. No files written."
+            elif action == "install_music":
+                source = (request.get("settings") or {}).get("music_source")
+                count = music_overlay.install(request.get("gameDir"), source, request.get("dataDir"))
+                message = f"Installed {count} quieter-music files. Originals are backed up."
+            elif action == "remove_music":
+                count = music_overlay.remove(request.get("gameDir"), request.get("dataDir"))
+                message = f"Restored {count} original music files."
+            elif action == "recover_music":
+                count = music_overlay.recover(request.get("gameDir"), request.get("dataDir"))
+                message = f"Recovered {count} original music files."
             elif action == "restore_saves":
                 source = (request.get("settings") or {}).get("snapshot_source")
                 recovery = save_backup.restore(request.get("gameDir"), source, request.get("dataDir"))

@@ -8,6 +8,8 @@ The [English text overlay](localization.md) now supports preview, backup, restor
 
 Local [save snapshots](saves.md) cover the reported save folder and configuration files. Restore preserves a backup of existing files. In-game save and reload testing remains open.
 
+The optional [quieter-music patch](audio.md) has a verified Polish file set and reversible installation. In-game playback still needs testing.
+
 ## 1. Establish a clean baseline
 
 1. Inspect disc trees and install each edition into a separate user-writable test directory. Record installer requirements, executable names, versions, hashes and file layout.
