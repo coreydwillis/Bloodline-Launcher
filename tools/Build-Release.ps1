@@ -1,0 +1,47 @@
+[CmdletBinding()]
+param(
+    [string]$FrameworkPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'local-psylaunch'),
+    [string]$OutputDir
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$framework = (Resolve-Path -LiteralPath $FrameworkPath).Path
+$revision = (& git -C $framework rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $revision -ne '951c461bf25f576f5d6a892ae25ee70efa3417fc') {
+    throw 'Use the tested Psylaunch revision listed in docs/launcher.md.'
+}
+$local = Join-Path $root 'local-build'
+New-Item -ItemType Directory -Force -Path $local | Out-Null
+$id = [Guid]::NewGuid().ToString('N')
+$work = Join-Path $local ("package-work-" + $id)
+New-Item -ItemType Directory -Path $work | Out-Null
+if (!$OutputDir) { $OutputDir = Join-Path $local ("Bloodline-release-" + $id) }
+$output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)
+if (Test-Path -LiteralPath $output) { throw 'Release output must be a new directory.' }
+
+$venv = Join-Path $local 'packaging-venv'
+$python = Join-Path $venv 'Scripts/python.exe'
+if (!(Test-Path -LiteralPath $python)) {
+    & py -3 -m venv $venv
+    if ($LASTEXITCODE -ne 0) { throw 'Could not create packaging environment.' }
+}
+& $python -m pip install --disable-pip-version-check -r (Join-Path $PSScriptRoot 'packaging-requirements.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Could not install pinned packaging dependencies.' }
+& $python (Join-Path $framework 'tools/lint_manifest.py') (Join-Path $root 'launcher') --schemas-dir (Join-Path $framework 'schemas') --std-catalog (Join-Path $framework 'core/std_controls.json')
+if ($LASTEXITCODE -ne 0) { throw 'Manifest validation failed.' }
+& (Join-Path $framework 'platforms/windows/build.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Psylaunch build failed.' }
+
+& $python -m PyInstaller --noconfirm --onedir --name BloodlineAdapter --paths (Join-Path $root 'launcher') --distpath (Join-Path $work 'dist') --workpath (Join-Path $work 'build') --specpath $work (Join-Path $root 'launcher/adapter.py')
+if ($LASTEXITCODE -ne 0) { throw 'Adapter build failed.' }
+& $python (Join-Path $PSScriptRoot 'Prepare-Release.py') --root $root --framework $framework --adapter (Join-Path $work 'dist/BloodlineAdapter') --output $output
+if ($LASTEXITCODE -ne 0) { throw 'Release assembly failed.' }
+& $python (Join-Path $PSScriptRoot 'Verify-Release.py') $output
+if ($LASTEXITCODE -ne 0) { throw 'Frozen adapter verification failed.' }
+
+$tree = Join-Path $work 'ui-tree.json'
+$data = Join-Path $work 'test-data'
+$argsForCheck = @('--data-dir', ('"' + $data + '"'), '--dump-ui-tree', ('"' + $tree + '"'))
+$check = Start-Process -FilePath (Join-Path $output 'Psylaunch.exe') -WorkingDirectory $output -ArgumentList $argsForCheck -WindowStyle Hidden -Wait -PassThru
+if ($check.ExitCode -ne 0 -or !(Test-Path -LiteralPath $tree)) { throw 'Packaged UI tree check failed.' }
+Write-Host "Verified release folder: $output"

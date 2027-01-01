@@ -1,0 +1,48 @@
+"""Assemble a Windows release from locally built components. No game files are copied."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sys
+import platform
+import importlib.metadata
+
+
+def main():
+    p = argparse.ArgumentParser()
+    for name in ("root", "framework", "adapter", "output"):
+        p.add_argument("--" + name, type=Path, required=True)
+    a = p.parse_args()
+    a.output.mkdir(parents=True, exist_ok=False)
+    shutil.copytree(a.adapter, a.output, dirs_exist_ok=True)
+    for name in ("launcher.json", "strings.json"):
+        shutil.copy2(a.root / "launcher" / name, a.output / name)
+    manifest = a.output / "launcher.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    data["adapter"]["command"] = ["./BloodlineAdapter.exe"]
+    manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    shutil.copy2(a.framework / "platforms/windows/out/Psylaunch.exe", a.output)
+    shutil.copy2(a.framework / "core/std_controls.json", a.output)
+    notices = a.output / "notices"
+    notices.mkdir()
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        shutil.copy2(a.framework / name, notices)
+    shutil.copy2(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python-LICENSE.txt")
+    dist = importlib.metadata.distribution("pyinstaller")
+    license_file = next(f for f in dist.files if str(f).endswith("licenses/COPYING.txt"))
+    shutil.copy2(dist.locate_file(license_file), notices / "PyInstaller-COPYING.txt")
+    shutil.copy2(a.root / "docs/release-usage.md", a.output / "README.md")
+    hashes = {}
+    for path in sorted(a.output.rglob("*")):
+        if path.is_file():
+            hashes[path.relative_to(a.output).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    inventory = {"schemaVersion": 1, "productVersion": data["product"]["version"],
+                 "psylaunchRevision": "951c461bf25f576f5d6a892ae25ee70efa3417fc",
+                 "pythonVersion": platform.python_version(), "architecture": platform.machine(),
+                 "pyinstallerVersion": dist.version, "sha256": hashes}
+    (a.output / "release-manifest.json").write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

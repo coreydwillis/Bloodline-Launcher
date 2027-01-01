@@ -13,7 +13,17 @@ git -C local-psylaunch checkout 951c461bf25f576f5d6a892ae25ee70efa3417fc
 .\tools\Build-Launcher.ps1 -Run
 ```
 
-The build validates the manifest, builds the framework's Windows shell and checks its UI tree. `-Run` opens the launcher. Use `-FrameworkPath` for an existing checkout. The developer adapter requires Python. A distributable build needs a bundled or native adapter, a pinned release lock and packaging tests.
+The build validates the manifest, builds the framework's Windows shell and checks its UI tree. `-Run` opens the launcher. Use `-FrameworkPath` for an existing checkout. The developer adapter requires Python.
+
+## Build a release folder
+
+```powershell
+.\tools\Build-Release.ps1
+```
+
+The release build uses the pinned Psylaunch revision and an isolated Python environment with the versions in `tools/packaging-requirements.txt`. It builds a Windows onedir adapter, assembles a new folder under `local-build`, and checks the adapter protocol and shell UI tree. Use `-OutputDir` to choose a new output directory. The output includes the runtime and can run without a separate Python installation. Keep the entire folder together. The release manifest records the build versions and SHA-256 hashes of the packaged files. Run `py -3 tools/Verify-Release.py <release-folder>` to recheck the inventory and shell integration.
+
+The build requires the same Visual Studio tools as the developer build, plus internet access to install the pinned packaging dependencies. Build on Windows with the architecture intended for distribution. The package includes framework, Python and PyInstaller notices. Review all applicable third-party notices and redistribution terms before publishing. No game files, fixes or translation assets are packaged. See [release usage](release-usage.md).
 
 ## Compatibility controls
 
