@@ -45,6 +45,14 @@ On Windows, file-changing actions and save snapshots check for a running `Bloodl
 
 ## Verification
 
+Run the consumer contract check against any local Psylaunch checkout before upgrading. The integration review is tracked in [Psylaunch #65](https://github.com/coreydwillis/Psylaunch/issues/65).
+
+```powershell
+py -3 tools/Check-PsylaunchConsumer.py --framework .\local-psylaunch-current
+```
+
+This checks the manifest and safe, headless adapter requests. It does not validate native UI rendering or game startup. The release build remains pinned to its tested framework until the new packaging and platform checks pass.
+
 ```powershell
 py -3 -m unittest discover -s tests -v
 py -3 local-psylaunch/tools/lint_manifest.py launcher --schemas-dir local-psylaunch/schemas --std-catalog local-psylaunch/core/std_controls.json
