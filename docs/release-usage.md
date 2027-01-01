@@ -10,6 +10,6 @@ Display and Controls contain aspect, gamma, mouse and focus settings. Aspect dim
 
 The Language and Audio pages accept separately supplied, verified text and quieter-music patches. Voices are left unchanged. Saves can be backed up locally from the Saves page.
 
-The launcher checks for updates on startup when enabled. Use **Launcher** to check manually or choose the stable or pre-release channel. Fresh beta installations select the pre-release channel. Updates are offered for installation after verification. While the project repository is private, checks require GitHub access through an authenticated `gh` CLI or the `BLOODLINE_GITHUB_TOKEN` environment variable. See [update details](updates.md).
+The launcher checks for updates on startup when enabled. Use **Launcher** to check manually or choose the stable or pre-release channel. Fresh beta installations select the pre-release channel. Updates are offered for installation after verification. The public repository supports anonymous checks. See [update details](updates.md) for optional authentication.
 
 Keep the entire release folder together. Launcher settings and backups are stored under `%LOCALAPPDATA%\Psylaunch\bloodline` by default. Gameplay, playback and other editions still require testing.

@@ -4,11 +4,11 @@ Bloodline Launcher uses Psylaunch's GitHub Releases updater. The **Launcher** pa
 
 Fresh beta builds default to the pre-release channel. Existing launcher state keeps its previous selection. Beta 1 and beta 2 did not include the updater, so moving from either requires a manual installation.
 
-## Private repository access
+## GitHub access
 
-The repository is currently private. The Windows shell can use an existing authenticated GitHub CLI session or the `BLOODLINE_GITHUB_TOKEN` environment variable. The account or token needs read access to this repository's releases. A fine-grained token with repository Contents read access is sufficient. The launcher never includes a token in its package. Prefer a credential-manager-backed `gh` session. Set an environment token only for the launcher process when needed.
+The repository is public and supports anonymous checks. The Windows shell can also use an existing authenticated GitHub CLI session or the `BLOODLINE_GITHUB_TOKEN` environment variable. The account or token needs read access to this repository's releases. A fine-grained token with repository Contents read access is sufficient. The launcher never includes a token in its package. Prefer a credential-manager-backed `gh` session. Set an environment token only for the launcher process when needed.
 
-The Bloodline-specific authentication helper sends credentials only to the repository's HTTPS GitHub API endpoints. It removes authorization on redirects to asset hosts. The updater retains Psylaunch's trusted-host checks and verifies release asset hashes. A private repository requires authenticated access on every installation. Use the manual check to diagnose access failures. Once the repository is public, anonymous checks can work without credentials.
+The Bloodline-specific authentication helper sends available credentials only to the repository's HTTPS GitHub API endpoints. It removes authorization on redirects to asset hosts. The updater retains Psylaunch's trusted-host checks and verifies release asset hashes. Private repositories require authenticated access on every installation. Use the manual check to diagnose access failures.
 
 ## Build update assets
 
@@ -22,4 +22,4 @@ Psylaunch stages a backup before running the installer and checks startup health
 
 ## Verification
 
-`./tools/Test-BrandedUpdater.ps1` checks version ordering, channel filtering, installer selection, hash verification and credential scope without network access. Add `-Live` to check release metadata and a small asset in the private repository. The test does not install an update.
+`./tools/Test-BrandedUpdater.ps1` checks version ordering, channel filtering, installer selection, hash verification and credential scope without network access. Add `-Live` to check release metadata and a small asset in the repository. The test does not install an update.
