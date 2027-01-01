@@ -1,5 +1,13 @@
 # Implementation roadmap
 
+## Direction
+
+Integrate the useful, credited compatibility code into the launcher and maintain a professional, minimal source distribution. Preserve original behavior by default. Keep gameplay changes optional, reversible and separately tested.
+
+Prioritize Windows compatibility and edition verification first. Investigate Wine/Proton with the original executable and the integrated proxy, recording results per version. Evaluate native Linux and macOS paths only after assessing engine dependencies and whether source recovery or a compatible reimplementation is feasible. No native port is currently available.
+
+For gameplay enhancements, identify reproducible issues and establish baseline behavior before adding opt-in fixes. Potential areas include subtitle timing, input options, loading behavior and accessibility. Track each change by edition, evidence, default behavior and rollback procedure. Avoid promising gameplay options that have not been validated.
+
 ## Current progress
 
 The Windows Psylaunch manifest, adapter, Sui configuration editor and fix manager are implemented. The framework build, manifest lint, UI tree and fixture tests pass. An isolated Polish extraction reached the installation check with upstream Sui and reached the main menu with the [portable Sui experiment](playtest.md). The [headless PsyNet UI preview](psynet-ui.md) passes its contract test. See [development notes](launcher.md) for limitations and build instructions.

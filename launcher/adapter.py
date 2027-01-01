@@ -42,9 +42,10 @@ def require_verified_sui(request):
 
 
 def bundled_portable_source():
-    if not getattr(sys, "frozen", False):
-        return None
-    folder = Path(sys.executable).resolve().parent / "resources" / "portable-sui"
+    if getattr(sys, "frozen", False):
+        folder = Path(sys.executable).resolve().parent / "resources" / "portable-sui"
+    else:
+        folder = Path(__file__).resolve().parents[1] / "local-build" / "portable-release"
     return str(folder) if (folder / "portable-build.json").is_file() else None
 
 
@@ -105,7 +106,7 @@ def handle(hook, request):
             elif action == "install_portable_sui":
                 source = (request.get("settings") or {}).get("fix_source") or bundled_portable_source()
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"), portable=True)
-                message = "Experimental portable Sui's Fix installed. Restart the game to use it."
+                message = "Integrated compatibility fixes enabled. Restart the game to use them."
             elif action == "remove_sui":
                 fix_manager.uninstall(request.get("gameDir"), request.get("dataDir"))
                 message = "Managed fix removed. The configuration was backed up."
@@ -172,7 +173,7 @@ def handle(hook, request):
         warnings = []
         fix_status = fix_manager.status(exe.parent, request.get("dataDir"))
         if fix_status == "missing":
-            warnings.append("Sui's Fix is missing. Set it up in Compatibility for recommended desktop and path fixes.")
+            warnings.append("Compatibility fixes are disabled. Use Compatibility to enable them for the verified edition.")
         elif fix_status == "unverified":
             warnings.append("The existing dinput8 files could not be verified as the pinned Sui's Fix. Check Compatibility before launching.")
         if fix_status in ("pinned", "portable") and not fix_manager.edition(exe):

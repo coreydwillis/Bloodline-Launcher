@@ -21,10 +21,12 @@ if ($LASTEXITCODE -ne 0 -or !(Test-Path $plugin)) { throw 'PsyNet UI build faile
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (!$vs) { throw 'Visual Studio x86 C++ tools are required.' }
-Invoke-CheckedOverlayCommand git @('clone', '--no-hardlinks', $base, $source)
+Invoke-CheckedOverlayCommand git @('clone', '--no-hardlinks', '--no-checkout', $base, $source)
+Invoke-CheckedOverlayCommand git @('-C', $source, 'sparse-checkout', 'set', '--no-cone', '/dinput8/*', '/Release/dinput8.ini', '/LICENSE.md', '/.gitmodules', '/externals/inireader')
 Invoke-CheckedOverlayCommand git @('-C', $source, 'checkout', 'cff765d67da3bcd66254a170c711d49001eb1fd7')
 Invoke-CheckedOverlayCommand git @('-C', $source, 'config', 'submodule.externals/inireader.url', (Join-Path $base 'externals/inireader'))
 Invoke-CheckedOverlayCommand git @('-c', 'protocol.file.allow=always', '-C', $source, 'submodule', 'update', '--init', '--recursive')
+Invoke-CheckedOverlayCommand py @('-3', (Join-Path $PSScriptRoot 'Stage-SuiSources.py'), $source)
 Invoke-CheckedOverlayCommand git @('-C', $source, 'apply', (Join-Path $PSScriptRoot 'portable-sui.patch'))
 Invoke-CheckedOverlayCommand py @('-3', (Join-Path $PSScriptRoot 'Prepare-PortableSui.py'), $source)
 Invoke-CheckedOverlayCommand py @('-3', (Join-Path $PSScriptRoot 'Prepare-OverlaySui.py'), $source)

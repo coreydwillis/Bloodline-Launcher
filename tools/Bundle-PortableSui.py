@@ -41,10 +41,12 @@ def main():
     subprocess.run(["git", "-C", str(sui), "apply", "--reverse", "--check", str(patch)], check=True)
     source = a.source.resolve()
     manifest = json.loads((source / "portable-build.json").read_text(encoding="utf-8"))
+    curated_hash = sha((root / "integrations/sui/source-manifest.json").read_bytes().replace(b"\r\n", b"\n"))
     dll = (source / "dinput8.dll").read_bytes()
     ini = (source / "dinput8.ini").read_bytes()
     if (manifest.get("sourceCommit") != fix_manager.PORTABLE_SOURCE
             or manifest.get("patchSha256") != fix_manager.PORTABLE_PATCH
+            or manifest.get("curatedSourceSha256", curated_hash) != curated_hash
             or manifest.get("dllSha256") != sha(dll)
             or sha(ini.replace(b"\r\n", b"\n")) != fix_manager.SUI_INI_SHA256):
         raise SystemExit("Portable build files do not match their provenance record.")
@@ -64,6 +66,7 @@ def main():
         shutil.copy2(path, notices / name)
     (notices / "provenance.json").write_text(json.dumps({
         "revisions": revisions, "patchSha256": fix_manager.PORTABLE_PATCH,
+        "curatedSourceSha256": manifest.get("curatedSourceSha256"),
         "dllSha256": sha(dll), "imports": imports,
         "description": "Experimental local-path modification of Sui's Fix.",
     }, indent=2) + "\n", encoding="utf-8")

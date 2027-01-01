@@ -13,6 +13,13 @@ if ($LASTEXITCODE -ne 0 -or $revision -ne '951c461bf25f576f5d6a892ae25ee70efa341
 }
 $local = Join-Path $root 'local-build'
 New-Item -ItemType Directory -Force -Path $local | Out-Null
+if (!$PortableSuiDir) {
+    $PortableSuiDir = Join-Path $local 'portable-release'
+    if (!(Test-Path -LiteralPath (Join-Path $PortableSuiDir 'portable-build.json'))) {
+        & (Join-Path $PSScriptRoot 'Build-PortableSui.ps1')
+        if ($LASTEXITCODE -ne 0) { throw 'Integrated compatibility build failed.' }
+    }
+}
 $id = [Guid]::NewGuid().ToString('N')
 $work = Join-Path $local ("package-work-" + $id)
 New-Item -ItemType Directory -Path $work | Out-Null

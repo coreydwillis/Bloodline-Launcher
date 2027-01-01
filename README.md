@@ -4,13 +4,13 @@ Unofficial preservation and launcher research for Zima Software's Windows surviv
 
 ## Status
 
-Windows launcher prototype with a Psylaunch manifest, a tested adapter and optional management of a pinned Sui's Fix build. Gameplay and cross-edition compatibility remain untested. Start with the [research index](docs/research.md), [disc inventory](docs/discs.md), and [implementation plan](docs/roadmap.md).
+Windows launcher prototype with a Psylaunch manifest, a tested adapter and an integrated compatibility layer based on SuiMachine’s work. Gameplay and cross-edition compatibility remain untested. Start with the [research index](docs/research.md), [disc inventory](docs/discs.md), and [implementation plan](docs/roadmap.md).
 
 ## Build the launcher
 
-Follow the [development guide](docs/launcher.md) to check out Psylaunch and run `.\tools\Build-Launcher.ps1 -Run`. Select your installed game folder in Game. Compatibility can install the pinned Sui's Fix from its upstream Release folder and adjust its settings. Close the game before making changes.
+Follow the [development guide](docs/launcher.md) to check out Psylaunch and run `.\tools\Build-Launcher.ps1 -Run`. Select your installed game folder in Game. Use Compatibility to enable the integrated fixes and adjust settings. Close the game before making changes.
 
-**Recommended first step** is [Sui's Fix](https://github.com/SuiMachine/Bloodline-Sui-Fix). It addresses the reported Explorer/taskbar issue and several path, display and input problems. The launcher verifies the Polish executable before installing its pinned build. Other editions remain unverified.
+The integrated compatibility layer builds on [SuiMachine’s Bloodline-Sui-Fix](https://github.com/SuiMachine/Bloodline-Sui-Fix). It addresses the reported Explorer/taskbar issue and several path, display and input problems. The launcher verifies the Polish executable before enabling the fixes. Other editions remain unverified. See [credits](docs/credits.md).
 
 Project discussion is tracked in [roadmap issue #1](https://github.com/coreydwillis/coreydwillis.github.io/issues/1).
 
@@ -24,7 +24,7 @@ Use **Check installation** on the Game page for [local diagnostics](docs/diagnos
 
 An isolated Polish test copy has been prepared locally. A [portable Sui build](docs/playtest.md) provides game-local path configuration for extracted copies. Its runtime behavior remains under test.
 
-The repository contains no game assets or fix binaries. The [release build](docs/launcher.md#build-a-release-folder) bundles the adapter runtime and can optionally include a locally built portable Sui proxy with its notices. The [PsyNet UI preview](docs/psynet-ui.md) includes a tested OpenGL renderer and a single-player menu bridge. An [experimental Sui overlay](docs/overlay-experiment.md) is built separately and awaits in-game testing.
+The repository contains no game assets or fix binaries. The [curated compatibility source](integrations/sui/README.md) excludes upstream images and release artifacts. The [release build](docs/launcher.md#build-a-release-folder) bundles the adapter runtime and can optionally include a locally built portable Sui proxy with its notices. The [PsyNet UI preview](docs/psynet-ui.md) includes a tested OpenGL renderer and a single-player menu bridge. An [experimental Sui overlay](docs/overlay-experiment.md) is built separately and awaits in-game testing.
 
 ## Local research
 
@@ -39,6 +39,6 @@ MDF/MDS support is not implemented. The tool does not mount, install or patch an
 
 ## Direction
 
-Use the original Windows executable first. Evaluate Sui's fix against clean installs, keep original files backed up, and make optional changes reversible. English support should use text and subtitles with original voices. No AI-generated voiceovers are included or planned.
+Use the original Windows executable first. Validate the integrated fixes against clean installs, keep original files backed up, and make optional changes reversible. Investigate Wine and Proton, then assess native ports and opt-in gameplay enhancements as evidence permits. English support should use text and subtitles with original voices. No AI-generated voiceovers are included or planned.
 
 The framework integration is described in [launcher notes](docs/launcher.md). This project is unofficial and contains no game assets.

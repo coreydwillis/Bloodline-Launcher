@@ -18,6 +18,8 @@ ini = (source / "Release" / "dinput8.ini").read_bytes()
 if sha(ini.replace(b"\r\n", b"\n")) != "4225caaafeb3eaefa6f0680de7fd2b5dff9b66583673c0160533299099b9addf":
     raise SystemExit("Unexpected upstream configuration.")
 (output / "dinput8.ini").write_bytes(ini)
+curated = (Path(__file__).resolve().parents[1] / "integrations/sui/source-manifest.json").read_bytes()
 manifest = {"sourceCommit": commit, "patchSha256": sha(patch),
+            "curatedSourceSha256": sha(curated.replace(b"\r\n", b"\n")),
             "dllSha256": sha((output / "dinput8.dll").read_bytes())}
 (output / "portable-build.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

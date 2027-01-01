@@ -27,34 +27,21 @@ The release build uses the pinned Psylaunch revision and an isolated Python envi
 
 The build requires the same Visual Studio tools as the developer build, plus internet access to install the pinned packaging dependencies. Build on Windows with the architecture intended for distribution. The package includes framework, Python and PyInstaller notices. Review all applicable third-party notices and redistribution terms before publishing. Game and translation assets are excluded. See [release usage](release-usage.md).
 
-To include the experimental portable Sui build, first follow the [portable Sui build guide](playtest.md), then run `.\tools\Build-Release.ps1 -PortableSuiDir .\local-build\portable-release`. The packager checks the local source revisions, patch, x86 architecture and recorded hashes, and includes the Sui, IniReader and Detours notices. The local build record provides integrity information and cannot authenticate an arbitrary DLL. Build from the pinned sources yourself. The proxy still requires the Visual C++ x86 runtime. Leave the Sui source picker empty to use the bundled build.
+The release build includes the integrated compatibility layer by default. To use an existing local build, follow the [build guide](playtest.md), then run `.\tools\Build-Release.ps1 -PortableSuiDir .\local-build\portable-release`. The packager checks the local source revisions, patch, x86 architecture and recorded hashes, and includes the Sui, IniReader and Detours notices. The local build record provides integrity information and cannot authenticate an arbitrary DLL. Build from the pinned sources yourself. The proxy still requires the Visual C++ x86 runtime. Leave the Sui source picker empty to use the bundled build.
 
 ## Compatibility controls
 
-Select an installed game folder in Game. The Home page recommends Sui's Fix and links directly to Compatibility. It addresses the reported desktop/taskbar disruption and path issues.
+Select an installed game folder in Game. Compatibility enables the integrated Windows layer for the verified Polish executable. The Home page links to its controls. Close the game before making changes.
 
-Windows discovery also checks Bloodline uninstall registrations and the `Bloodline.exe` App Paths entry in both registry views. It only returns existing folders containing the executable. Portable copies can be selected manually. Discovery reads the registry without changing it.
+Windows discovery checks Bloodline uninstall registrations and the `Bloodline.exe` App Paths entry in both registry views. It returns existing folders containing the executable. Portable copies can be selected manually.
 
-The Compatibility page accepts the Release directory from [Sui's Fix](https://github.com/SuiMachine/Bloodline-Sui-Fix) at commit `cff765d67da3bcd66254a170c711d49001eb1fd7`. The installer checks both files against pinned SHA-256 hashes, normalizing INI line endings for Git checkouts, and refuses existing `dinput8` files. It also requires the inspected Polish executable fingerprint because the upstream hooks use build-specific addresses. It never downloads or executes the proxy during installation.
+The layer incorporates [SuiMachine’s source](../integrations/sui/README.md) with a game-local path configuration. The launcher manages installation and removal, preserves backups and refuses existing proxy files. Recover interrupted operations from Compatibility. Settings and presets require a verified managed installation. The Visual C++ x86 runtime is required.
 
-To obtain the pinned source checkout for local development:
+For development, build the [integrated compatibility layer](playtest.md) before running the launcher. Release builds include it by default. The launcher recognizes only the inspected Polish executable for managed installation. Other builds can launch without the managed layer. Full gameplay and cross-edition testing remain open.
 
-```powershell
-git clone https://github.com/SuiMachine/Bloodline-Sui-Fix.git local-sui-fix
-git -C local-sui-fix checkout cff765d67da3bcd66254a170c711d49001eb1fd7
-```
+The settings editor supports aspect dimensions, display mode suppression, folder creation fixes, mouse timing, sensitivity, Alt+Tab, caching and gamma. The game-local path fix must remain enabled. Changes preserve comments and back up the previous configuration.
 
-Choose `local-sui-fix/Release` in the source folder picker. Sui's README lists the Visual C++ 2017 x86 redistributable as a requirement. The launcher does not install that runtime.
-
-For an extracted Polish copy, follow the [portable Sui build](playtest.md). Select `local-build/portable-release` and choose **Install experimental portable fix**. The game must launch with its own folder as the working directory. The adapter supplies this directory to Psylaunch.
-
-The launcher can remove its own installation when the proxy still matches the recorded hash. The current INI is backed up in launcher data before removal. Installation and removal leave unmanaged proxy files alone. Recover interrupted fix removes verified files from an interrupted installation or completes an interrupted removal. Unexpected file changes stop recovery. The settings editor supports aspect dimensions, display mode suppression, folder creation fixes, mouse timing, sensitivity, alt-tab, caching and gamma. It preserves comments and backs up each previous configuration before an atomic replacement.
-
-Settings and presets require a verified pinned or managed portable proxy. An unrecognized `dinput8.dll` leaves its configuration untouched.
-
-On Windows, file-changing actions and save snapshots check for a running `Bloodline.exe` and ask you to close it first. The check covers any copy of Bloodline. Read-only diagnostics and previews remain available. The check cannot prevent the game from starting during an operation.
-
-The upstream build reports Polish-only testing. The launcher recognizes the inspected Polish executable by hash and warns before launching without the fix or with unverified proxy files. Other executable builds can still launch without the managed fix. No full gameplay test has been performed. Close the game before editing settings or installing a fix. Installation requires write access to the selected game folder.
+On Windows, file-changing actions and save snapshots check for a running `Bloodline.exe`. The check covers any copy of Bloodline. Read-only diagnostics and previews remain available. The check cannot prevent the game from starting during an operation.
 
 ## Verification
 

@@ -136,26 +136,6 @@
           "subtitleKey": "section.fix_install.help",
           "controls": [
             {
-              "id": "fix_source",
-              "type": "path_picker",
-              "keywords": ["Sui", "proxy", "dinput8", "release"],
-              "pickerMode": "directory",
-              "titleKey": "control.fix_source.title",
-              "subtitleKey": "control.fix_source.subtitle",
-              "default": "",
-              "bind": {
-                "driver": "launcher_json",
-                "key": "fix.source"
-              }
-            },
-            {
-              "id": "install_sui",
-              "type": "action_row",
-              "titleKey": "control.install.title",
-              "buttonLabelKey": "control.install.button",
-              "actionId": "install_sui"
-            },
-            {
               "id": "install_portable_sui",
               "type": "action_row",
               "keywords": ["extracted", "portable", "Sui", "installation check"],

@@ -6,6 +6,7 @@
 !/docs/
 !/tools/
 !/launcher/
+!/integrations/
 !/tests/
 !/LICENSE
 **/__pycache__/

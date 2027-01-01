@@ -1,0 +1,25 @@
+{
+  "upstream": "https://github.com/SuiMachine/Bloodline-Sui-Fix",
+  "commit": "cff765d67da3bcd66254a170c711d49001eb1fd7",
+  "files": {
+    "LICENSE.md": "3cfa23a85ec1304e20ee872910f5125e1c144517c3be10afb60ff967f5cfc49a",
+    "Release/dinput8.ini": "4225caaafeb3eaefa6f0680de7fd2b5dff9b66583673c0160533299099b9addf",
+    "dinput8/FixAltTab.cpp": "3bd0909135ddcc371aaf7f79b08976372257776be858132f4e2d2f0b3f5930c9",
+    "dinput8/FixAltTab.h": "7f9fddcc598cbf588c198d830d50162e67682d96433e7a6df136e806dde797f3",
+    "dinput8/FixGamma.cpp": "408957d98672f8f066a15254487bdb520b6d91f73a9de369a621570dacb868f5",
+    "dinput8/FixGamma.h": "669f1e3ff89a361cd456b816902222c362bd1bea45b644390edf8d5eaf386720",
+    "dinput8/FixMouse.cpp": "547b844308bcf4bac492cf8732d7fac8678dbee875d25d88a99e81e41d3018c6",
+    "dinput8/FixMouse.h": "a04854709a8f9a7b4fb921ee8156c1517ca3e173e962795b372487eae8d6cc64",
+    "dinput8/FixPaths.cpp": "4c01e6905db87d92f9ae44f20a372bae50cf5f83a569ffbe0654f255217c592a",
+    "dinput8/FixPaths.h": "beca4c939f7e7198e05e8a4a822f23e0073c542a230571a1297f099ff72038aa",
+    "dinput8/LoadCaching.cpp": "281f415040cc6c7a9ef789b4f54adf583b748e8fd1aef5b38dde4f6fedc5e2e8",
+    "dinput8/LoadCaching.h": "329d5a02c80660a8b359d9ce70c7a0a55b8938fc1fe9751fc1479e651fc77a38",
+    "dinput8/dinput8.cpp": "602c5765618a90f7c2a267403454315798b5708134ab2bc116ea07de7de14029",
+    "dinput8/dinput8.def": "e74e64e16467275a6221e0b5e6a41a335aae15a1d1312920d71128d9c1a7ed06",
+    "dinput8/dinput8.h": "2012cea86d3096a196ca8ceb968b901cfd70bedbf36f4afc4bf3f2abb5e835ff",
+    "dinput8/dinput8.vcxproj": "4eeeab594e795831b77380bb6071f1b84ac8bd066d8e2c8cbda4d30af7d91f4f",
+    "dinput8/hookFunctions.cpp": "061c4980588c219831f8a139e19e5f65e4895bce02ad0651c2bcc2c4bd4cb9f2",
+    "dinput8/hookFunctions.h": "60e4817b59d49295a5f37c25984d274b457d780a36f0fa46e9c617e308a6bf8c",
+    "dinput8/sui_stringOperationsSimplification.h": "6d64a1867272b3cf40a18485bb2b0a84cbcb78620909e23ae6e2daf3ed7564ea"
+  }
+}

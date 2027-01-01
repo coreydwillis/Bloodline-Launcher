@@ -16,10 +16,12 @@ function Invoke-CheckedCommand {
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (!$vs) { throw 'Visual Studio with the x86 C++ tools and Windows SDK is required.' }
-Invoke-CheckedCommand git @('clone', 'https://github.com/SuiMachine/Bloodline-Sui-Fix.git', $source)
+Invoke-CheckedCommand git @('clone', '--no-checkout', 'https://github.com/SuiMachine/Bloodline-Sui-Fix.git', $source)
+Invoke-CheckedCommand git @('-C', $source, 'sparse-checkout', 'set', '--no-cone', '/dinput8/*', '/Release/dinput8.ini', '/LICENSE.md', '/.gitmodules', '/externals/inireader')
 Invoke-CheckedCommand git @('-C', $source, 'checkout', 'cff765d67da3bcd66254a170c711d49001eb1fd7')
 Invoke-CheckedCommand git @('-C', $source, 'config', 'submodule.externals/inireader.url', 'https://github.com/ThirteenAG/IniReader.git')
 Invoke-CheckedCommand git @('-C', $source, 'submodule', 'update', '--init', '--recursive')
+Invoke-CheckedCommand py @('-3', (Join-Path $PSScriptRoot 'Stage-SuiSources.py'), $source)
 Invoke-CheckedCommand git @('-C', $source, 'apply', (Join-Path $PSScriptRoot 'portable-sui.patch'))
 Invoke-CheckedCommand git @('clone', 'https://github.com/microsoft/Detours.git', $detours)
 Invoke-CheckedCommand git @('-C', $detours, 'checkout', 'e4bfd6b03e50de46b47abfbd1e46b384f0c5f833')

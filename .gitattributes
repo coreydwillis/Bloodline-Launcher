@@ -1,2 +1,3 @@
 tools/portable-sui.patch text eol=lf
 tools/portable-sui.patch whitespace=-blank-at-eol
+integrations/sui/** text eol=lf whitespace=-trailing-space

@@ -15,7 +15,9 @@ Zima Software developed the Windows first-person survival horror game. It is dis
 
 ## GitHub investigation
 
-Searches for Bloodline plus Zima, TOSH, decompilation and Sui fix found the relevant public fix above. No full source port or recompilation project for this specific game was identified in the searches. This is a search result, not proof none exists. Vampire Bloodlines repositories refer to a different game.
+GitHub repository searches for `bloodline zima`, `bloodline TOSH`, `bloodline decompilation`, `bloodline recompilation` and `bloodline sui fix` found the relevant public fix above. The decompilation and recompilation results referred to *Vampire: The Masquerade – Bloodlines*, a different game. No public decompilation, recompilation or full source port for Zima’s Bloodline was identified. Search results can change and do not establish that no project exists.
+
+The Sui project is a binary compatibility hook layer. It supplies useful evidence and fixes but does not recover the game engine source. The current plan uses the original executable, with a separately tracked investigation into portability and source recovery.
 
 Framework references include [Psylaunch](https://github.com/coreydwillis/Psylaunch), [Brain Tumbler](https://github.com/coreydwillis/brain-tumbler), and [PsyNet UI](https://github.com/coreydwillis/psynet-ui). Psylaunch provides the pre-game shell and adapter contract. PsyNet UI provides the in-game core and single-player menu support. The [headless preview](psynet-ui.md) exercises its C++ API.
 
