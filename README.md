@@ -4,7 +4,13 @@ Unofficial preservation and launcher research for Zima Software's Windows surviv
 
 ## Status
 
-Research and prototype planning. No playable launcher or verified binary patches are shipped yet. Start with the [research index](docs/research.md), [disc inventory](docs/discs.md), and [implementation plan](docs/roadmap.md).
+Windows launcher prototype with a Psylaunch manifest, a tested adapter and optional management of a pinned Sui's Fix build. Gameplay and cross-edition compatibility remain untested. Start with the [research index](docs/research.md), [disc inventory](docs/discs.md), and [implementation plan](docs/roadmap.md).
+
+## Build the launcher
+
+Follow the [development guide](docs/launcher.md) to check out Psylaunch and run `.\tools\Build-Launcher.ps1 -Run`. Select your installed game folder in Game. Compatibility can install the pinned Sui's Fix from its upstream Release folder and adjust its settings. Close the game before making changes.
+
+The launcher contains no game assets or bundled fix binaries. PsyUI integration and release packaging remain open.
 
 ## Local research
 

@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "stringsFile": "strings.json",
+  "product": {
+    "id": "bloodline",
+    "nameKey": "product.name",
+    "eyebrowKey": "product.eyebrow",
+    "subtitleKey": "product.subtitle",
+    "appId": "io.github.coreydwillis.BloodlineLauncher",
+    "version": "0.1.0",
+    "repository": "coreydwillis/Bloodline-Launcher",
+    "license": "UNLICENSED"
+  },
+  "capabilities": {
+    "multiplayer": {
+      "enabled": false
+    },
+    "mods": {
+      "enabled": false
+    },
+    "updater": {
+      "enabled": false
+    },
+    "installer": {
+      "enabled": false,
+      "fileMarkers": [
+        "Bloodline.exe"
+      ],
+      "installDirNames": [
+        "Bloodline"
+      ],
+      "locators": [
+        {
+          "source": "native",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "$PROGRAMFILES_X86/Softplanet/Bloodline",
+            "$PROGRAMFILES_X86/Cenega/Bloodline",
+            "$PROGRAMFILES/Bloodline"
+          ]
+        }
+      ]
+    },
+    "recomp": {
+      "enabled": false
+    },
+    "problemReport": {
+      "enabled": false
+    }
+  },
+  "settingsSchema": {
+    "version": 1,
+    "storeFile": "settings.json"
+  },
+  "adapter": {
+    "command": [
+      "py",
+      "-3",
+      "adapter.py"
+    ],
+    "protocolVersion": 1,
+    "timeoutMs": 15000
+  },
+  "home": {
+    "launchButton": {
+      "titleKey": "home.launch.title",
+      "subtitleKey": "home.launch.subtitle"
+    },
+    "launchModes": [
+      "default"
+    ],
+    "rows": []
+  },
+  "tabs": [
+    {
+      "id": "game",
+      "titleKey": "tab.game",
+      "icon": "settings",
+      "kind": "settings",
+      "sections": [
+        {
+          "id": "game",
+          "titleKey": "section.game",
+          "controls": [
+            {
+              "id": "game_folder",
+              "use": "std.game.install_location"
+            },
+            {
+              "id": "open_game",
+              "type": "action_row",
+              "titleKey": "action.open_game",
+              "buttonLabelKey": "action.open",
+              "builtinAction": "open_game_folder"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compat",
+      "titleKey": "tab.compat",
+      "icon": "settings",
+      "kind": "settings",
+      "sections": [
+        {
+          "id": "fix_install",
+          "titleKey": "section.fix_install",
+          "subtitleKey": "section.fix_install.help",
+          "controls": [
+            {
+              "id": "fix_source",
+              "type": "path_picker",
+              "pickerMode": "directory",
+              "titleKey": "control.fix_source.title",
+              "subtitleKey": "control.fix_source.subtitle",
+              "default": "",
+              "bind": {
+                "driver": "launcher_json",
+                "key": "fix.source"
+              }
+            },
+            {
+              "id": "install_sui",
+              "type": "action_row",
+              "titleKey": "control.install.title",
+              "buttonLabelKey": "control.install.button",
+              "actionId": "install_sui"
+            },
+            {
+              "id": "remove_sui",
+              "type": "action_row",
+              "titleKey": "control.remove.title",
+              "subtitleKey": "control.remove.subtitle",
+              "buttonLabelKey": "control.remove.button",
+              "actionId": "remove_sui"
+            }
+          ]
+        },
+        {
+          "id": "sui",
+          "titleKey": "section.compat",
+          "subtitleKey": "section.compat.help",
+          "controls": [
+            {
+              "id": "height",
+              "type": "number",
+              "titleKey": "control.height.title",
+              "subtitleKey": "control.height.subtitle",
+              "default": 1080,
+              "min": 320,
+              "max": 16384,
+              "step": 1,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.height",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "width",
+              "type": "number",
+              "titleKey": "control.width.title",
+              "subtitleKey": "control.width.subtitle",
+              "default": 1920,
+              "min": 320,
+              "max": 16384,
+              "step": 1,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.width",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "suppress_resolution",
+              "type": "toggle",
+              "titleKey": "control.suppress_resolution.title",
+              "subtitleKey": "control.suppress_resolution.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.suppress_resolution",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "fix_paths",
+              "type": "toggle",
+              "titleKey": "control.fix_paths.title",
+              "subtitleKey": "control.fix_paths.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.fix_paths",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "fix_mouse",
+              "type": "toggle",
+              "titleKey": "control.fix_mouse.title",
+              "subtitleKey": "control.fix_mouse.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.fix_mouse",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "alt_tab",
+              "type": "toggle",
+              "titleKey": "control.alt_tab.title",
+              "subtitleKey": "control.alt_tab.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.alt_tab",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "cache",
+              "type": "toggle",
+              "titleKey": "control.cache.title",
+              "subtitleKey": "control.cache.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.cache",
+                "storage": "adapter_managed"
+              }
+            },
+            {
+              "id": "gamma",
+              "type": "slider",
+              "titleKey": "control.gamma.title",
+              "subtitleKey": "control.gamma.subtitle",
+              "default": 1.0,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.gamma",
+                "storage": "adapter_managed"
+              },
+              "min": 0.1,
+              "max": 3,
+              "step": 0.1
+            },
+            {
+              "id": "sensitivity",
+              "type": "slider",
+              "titleKey": "control.sensitivity.title",
+              "subtitleKey": "control.sensitivity.subtitle",
+              "default": 1.0,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.sensitivity",
+                "storage": "adapter_managed"
+              },
+              "min": 0.1,
+              "max": 3,
+              "step": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "launcher",
+      "titleKey": "tab.launcher",
+      "icon": "settings",
+      "kind": "settings",
+      "sections": [
+        {
+          "id": "preferences",
+          "titleKey": "section.launcher",
+          "controls": [
+            {
+              "id": "appearance",
+              "use": "std.launcher.appearance"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

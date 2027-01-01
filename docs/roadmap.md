@@ -1,5 +1,9 @@
 # Implementation roadmap
 
+## Current progress
+
+The Windows Psylaunch manifest, adapter, Sui configuration editor and pinned-fix manager are implemented. The framework build, manifest lint, UI tree and fixture tests pass. See [development notes](launcher.md) for limitations and build instructions. No game installation or playtest has been performed.
+
 ## 1. Establish a clean baseline
 
 1. Inspect disc trees and install each edition into a separate user-writable test directory. Record installer requirements, executable names, versions, hashes and file layout.

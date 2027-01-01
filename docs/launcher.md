@@ -1,21 +1,50 @@
-# Launcher integration
+# Launcher development
 
-Psylaunch owns native shells and the game definition specifies settings, strings, capabilities and a JSON-over-stdio adapter. The public [Starlight Odyssey example](https://github.com/coreydwillis/Psylaunch/tree/main/examples/starlight-odyssey) demonstrates schema version 1 and protocol version 1. Brain Tumbler provides a related consumer reference.
+The Windows prototype uses Psylaunch's native shell, declarative controls and JSON-over-stdio adapter. The checked-in manifest and strings live in `launcher/`. PsyUI's separate API has not been located, so its integration remains open. The shell currently provides the UI controls.
 
-## Proposed responsibilities
+## Build and inspect
 
-- Game definition: Home, Display, Input, Audio, Language, Fixes and Diagnostics pages. Multiplayer remains disabled because the original game is single-player.
-- Adapter: detect user-selected installations, verify known hashes, report unknown editions, prepare reversible fixes and produce a launch plan with executable, argument list, working directory and environment.
-- Compatibility layer: integrate Sui's fix only after verifying its configuration and redistribution terms. Resolve proxy conflicts explicitly. Store backups and a manifest outside the game folder.
-- Localization: separate text, map and texture components from audio. Never copy the English dubbing folder. Record provenance and credits for each component.
-- PsyUI: verify its actual API and ownership with the maintainer's local sources before choosing components. Avoid duplicating UI already provided by Psylaunch.
+Install Python 3 with the Windows `py` launcher, Git, and Visual Studio with the .NET Framework build tools required by Psylaunch. Check out the tested framework revision in an ignored directory:
 
-## Open decisions
+```powershell
+git clone https://github.com/coreydwillis/Psylaunch.git local-psylaunch
+git -C local-psylaunch checkout 951c461bf25f576f5d6a892ae25ee70efa3417fc
+.\tools\Build-Launcher.ps1
+.\tools\Build-Launcher.ps1 -Run
+```
 
-Pin a real Psylaunch release with its commit and archive checksum after confirming the build contract. No fake lockfile or unverified edition hashes are supplied. Windows is the first target. Cross-platform native launcher support alone does not establish game compatibility on macOS or Linux.
+The build validates the manifest, builds the framework's Windows shell and checks its UI tree. `-Run` opens the launcher. Use `-FrameworkPath` for an existing checkout. The developer adapter requires Python. A distributable build needs a bundled or native adapter, a pinned release lock and packaging tests.
 
-## Prototype
+## Compatibility controls
 
-`launcher/adapter.py` implements a small read-only subset of the protocol. It accepts a selected folder, looks for the provisional Bloodline.exe marker and produces a Windows launch plan. It reports every edition as unknown, performs no installation or patching, and has no automatic discovery yet. The executable name is a candidate pending installation inspection. The adapter has not been validated against a running Psylaunch shell.
+Select an installed game folder in Game. The Compatibility page accepts the Release directory from [Sui's Fix](https://github.com/SuiMachine/Bloodline-Sui-Fix) at commit `cff765d67da3bcd66254a170c711d49001eb1fd7`. The installer checks both files against pinned SHA-256 hashes, normalizing INI line endings for Git checkouts, and refuses existing `dinput8` files. It never downloads or executes the proxy during installation.
 
-Run the fixture tests with `py -3 -m unittest discover -s tests`.
+To obtain the pinned source checkout for local development:
+
+```powershell
+git clone https://github.com/SuiMachine/Bloodline-Sui-Fix.git local-sui-fix
+git -C local-sui-fix checkout cff765d67da3bcd66254a170c711d49001eb1fd7
+```
+
+Choose `local-sui-fix/Release` in the source folder picker. Sui's README lists the Visual C++ 2017 x86 redistributable as a requirement. The launcher does not install that runtime.
+
+The launcher can remove its own installation when the proxy still matches the recorded hash. The current INI is backed up in launcher data before removal. Existing unmanaged installations are left alone. The settings editor supports aspect dimensions, display mode suppression, folder creation fixes, mouse timing, sensitivity, alt-tab, caching and gamma. It preserves comments and backs up each previous configuration before an atomic replacement.
+
+The upstream build reports Polish-only testing. The launcher currently recognizes the executable by name and labels its edition unverified. No full gameplay test has been performed. Close the game before editing settings or installing a fix. Installation requires write access to the selected game folder.
+
+## Verification
+
+```powershell
+py -3 -m unittest discover -s tests -v
+py -3 local-psylaunch/tools/lint_manifest.py launcher --schemas-dir local-psylaunch/schemas --std-catalog local-psylaunch/core/std_controls.json
+```
+
+Tests cover adapter responses, configuration preservation, backup, fix conflicts and removal of changed proxies. The Windows shell builds and produces a UI tree with the tested framework revision.
+
+## Remaining work
+
+- Test real installations and gameplay, including the Explorer issue, loading times and final-level aspect ratio.
+- Verify the English text-only components and their redistribution permissions before adding a localization installer.
+- Add executable fingerprints and edition-specific tests after inspecting installed copies.
+- Improve crash recovery for interrupted fix installation and removal.
+- Locate the PsyUI contract and assess integration with the existing native shell.

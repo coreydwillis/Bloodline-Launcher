@@ -4,6 +4,11 @@ import argparse
 import json
 from pathlib import Path
 import sys
+if __package__:
+    from . import sui_config, fix_manager
+else:
+    import sui_config
+    import fix_manager
 
 
 def response(result):
@@ -42,6 +47,37 @@ def handle(hook, request):
                         if exe else "Select an installed Bloodline game folder."),
             "missingFiles": [] if exe else ["Bloodline.exe"],
         })
+    if hook == "read_settings":
+        try:
+            _, _, values, _ = sui_config.load(request.get("gameDir"))
+        except (ValueError, OSError, TypeError):
+            values = {}
+        return response({"settings": values})
+    if hook == "on_setting_changed":
+        payload = request.get("payload") or {}
+        try:
+            sui_config.update(request.get("gameDir"), request.get("dataDir"),
+                              payload.get("settingKey"), payload.get("value"))
+        except (ValueError, OSError, TypeError) as exc:
+            message = str(exc) if isinstance(exc, ValueError) else "Could not update the configuration."
+            return error("configuration_unavailable", message)
+        return response({"applied": True, "message": "Configuration updated.", "needsRestart": True})
+    if hook == "run_action":
+        action = (request.get("payload") or {}).get("actionId")
+        try:
+            if action == "install_sui":
+                source = (request.get("settings") or {}).get("fix_source")
+                fix_manager.install(request.get("gameDir"), source, request.get("dataDir"))
+                message = "Sui's Fix installed. Restart the game to use it."
+            elif action == "remove_sui":
+                fix_manager.uninstall(request.get("gameDir"), request.get("dataDir"))
+                message = "Managed fix removed. The configuration was backed up."
+            else:
+                return error("unknown_action", "Unknown launcher action.")
+        except (ValueError, OSError, TypeError) as exc:
+            message = str(exc) if isinstance(exc, ValueError) else "Could not complete the fix operation."
+            return error("fix_unavailable", message)
+        return response({"message": message, "refreshSettings": True})
     if hook == "build_launch_plan":
         if request.get("platform") != "windows":
             return error("unsupported_platform", "Windows testing is required first.")

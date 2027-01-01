@@ -28,6 +28,10 @@ These matching installer files suggest the English-labelled set may use the same
 
 The separate subtitle map fix contains `mapa_17.tsf` and `mapa_33.tsf`. Check their compatibility before applying them.
 
+## Installer metadata
+
+The Polish MSI was copied into an ignored local inspection directory and queried read-only through Windows Installer's database API. ProductName is Bloodline and ProductVersion is 1.00.0000. The File table contains Bloodline.exe, and the directory table places INSTALLDIR under Softplanet/Bloodline. The MSI also says to use SETUP.EXE for installation. No installer was executed. MSI product version does not establish the executable hash or runtime compatibility.
+
 ## Next inspection
 
 Read ISO directory trees with the inventory tool. For MDF/MDS use a trusted compatible reader on copies and record track layout. Hash discs and installed executables locally, compare clean versus modified builds, and record installer behavior. Do not publish disc images, binaries, dialogue, textures or audio. The source archive labels and file counts do not establish successful installation or playability.

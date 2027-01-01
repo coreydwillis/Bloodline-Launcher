@@ -1,12 +1,7 @@
-import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
-
-spec = importlib.util.spec_from_file_location(
-    "bloodline_adapter", Path(__file__).resolve().parents[1] / "launcher" / "adapter.py")
-adapter = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(adapter)
+from launcher import adapter
 
 
 class AdapterTests(unittest.TestCase):
