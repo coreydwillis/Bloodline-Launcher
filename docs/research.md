@@ -17,7 +17,7 @@ Zima Software developed the Windows first-person survival horror game. It is dis
 
 Searches for Bloodline plus Zima, TOSH, decompilation and Sui fix found the relevant public fix above. No full source port or recompilation project for this specific game was identified in the searches. This is a search result, not proof none exists. Vampire Bloodlines repositories refer to a different game.
 
-Framework references include [Psylaunch](https://github.com/coreydwillis/Psylaunch) and [Brain Tumbler](https://github.com/coreydwillis/brain-tumbler). The public Psylaunch README describes native shells and a game definition plus adapter. PsyUI's separate integration contract was not located in the public search and must be checked against the maintainer's local framework sources.
+Framework references include [Psylaunch](https://github.com/coreydwillis/Psylaunch), [Brain Tumbler](https://github.com/coreydwillis/brain-tumbler), and [PsyNet UI](https://github.com/coreydwillis/psynet-ui). Psylaunch provides the pre-game shell and adapter contract. PsyNet UI provides the in-game core and single-player menu support. The [headless preview](psynet-ui.md) exercises its C++ API.
 
 ## Known issues to verify
 

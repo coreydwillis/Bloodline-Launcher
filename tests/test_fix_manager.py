@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from launcher import fix_manager, sui_config
+from launcher import adapter, fix_manager, sui_config
 
 
 class FixManagerTests(unittest.TestCase):
@@ -67,6 +67,60 @@ class FixManagerTests(unittest.TestCase):
         self.assertEqual(fix_manager.status(self.game), "pinned")
         (self.game / "dinput8.dll").write_bytes(b"other proxy")
         self.assertEqual(fix_manager.status(self.game), "unverified")
+
+    def portable_fixture(self):
+        (self.source / "portable-build.json").write_text(json.dumps({
+            "sourceCommit": fix_manager.PORTABLE_SOURCE,
+            "patchSha256": fix_manager.PORTABLE_PATCH,
+            "dllSha256": fix_manager.digest(self.dll),
+        }), encoding="utf-8")
+        with patch.object(fix_manager, "SUI_INI_SHA256", fix_manager.digest(self.ini)):
+            fix_manager.install(self.game, self.source, self.data, portable=True)
+
+    def test_portable_install_and_remove(self):
+        self.portable_fixture()
+        self.assertEqual(fix_manager.status(self.game, self.data), "portable")
+        self.assertEqual((self.game / "Bloodline.ini").read_bytes(),
+                         fix_manager.portable_path_config(self.game.resolve()))
+        fix_manager.uninstall(self.game, self.data)
+        self.assertFalse((self.game / "Bloodline.ini").exists())
+        self.assertFalse((self.game / "dinput8.dll").exists())
+
+    def test_portable_changed_path_config_is_preserved(self):
+        self.portable_fixture()
+        path = self.game / "Bloodline.ini"
+        path.write_bytes(b"user changes")
+        self.assertEqual(fix_manager.status(self.game, self.data), "unverified")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            fix_manager.uninstall(self.game, self.data)
+        self.assertEqual(path.read_bytes(), b"user changes")
+        self.assertTrue((self.game / "dinput8.dll").exists())
+
+    def test_portable_rejects_unverified_manifest(self):
+        (self.source / "portable-build.json").write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "manifest"):
+            fix_manager.install(self.game, self.source, self.data, portable=True)
+        self.assertFalse((self.game / "dinput8.dll").exists())
+
+    def test_portable_preserves_existing_path_config(self):
+        path = self.game / "Bloodline.ini"
+        path.write_bytes(b"existing")
+        with self.assertRaisesRegex(ValueError, "conflict"):
+            self.portable_fixture()
+        self.assertEqual(path.read_bytes(), b"existing")
+
+    def test_portable_requires_path_fix(self):
+        self.portable_fixture()
+        request = {"protocolVersion": 1, "hook": "on_setting_changed",
+                   "gameDir": str(self.game), "dataDir": str(self.data),
+                   "payload": {"settingKey": "sui.fix_paths", "value": False}}
+        result = adapter.handle("on_setting_changed", request)
+        self.assertFalse(result["ok"])
+        self.assertTrue(sui_config.load(self.game)[2]["sui.fix_paths"])
+        sui_config.update(self.game, self.data, "sui.fix_paths", False)
+        request.update(hook="build_launch_plan", platform="windows")
+        result = adapter.handle("build_launch_plan", request)
+        self.assertTrue(result["result"]["preflightWarnings"])
 
     def test_crlf_checkout_is_accepted(self):
         (self.source / "dinput8.ini").write_bytes(self.ini.replace(b"\n", b"\r\n"))

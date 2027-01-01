@@ -1,6 +1,6 @@
 # Launcher development
 
-The Windows prototype uses Psylaunch's native shell, declarative controls and JSON-over-stdio adapter. The checked-in manifest and strings live in `launcher/`. PsyUI's separate API has not been located, so its integration remains open. The shell currently provides the UI controls.
+The Windows prototype uses Psylaunch's native shell, declarative controls and JSON-over-stdio adapter. The checked-in manifest and strings live in `launcher/`. The [PsyNet UI preview](psynet-ui.md) exercises the separate in-game UI framework in a headless build. The launcher shell provides the pre-game controls.
 
 ## Build and inspect
 
@@ -29,6 +29,8 @@ git -C local-sui-fix checkout cff765d67da3bcd66254a170c711d49001eb1fd7
 ```
 
 Choose `local-sui-fix/Release` in the source folder picker. Sui's README lists the Visual C++ 2017 x86 redistributable as a requirement. The launcher does not install that runtime.
+
+For an extracted Polish copy, follow the [portable Sui build](playtest.md). Select `local-build/portable-release` and choose **Install experimental portable fix**. The game must launch with its own folder as the working directory. The adapter supplies this directory to Psylaunch.
 
 The launcher can remove its own installation when the proxy still matches the recorded hash. The current INI is backed up in launcher data before removal. Installation and removal leave unmanaged proxy files alone. Recover interrupted fix removes verified files from an interrupted installation or completes an interrupted removal. Unexpected file changes stop recovery. The settings editor supports aspect dimensions, display mode suppression, folder creation fixes, mouse timing, sensitivity, alt-tab, caching and gamma. It preserves comments and backs up each previous configuration before an atomic replacement.
 

@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$FrameworkPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'local-psylaunch'),
+    [string]$GameDir,
+    [string]$DataDir,
     [switch]$Run
 )
 $ErrorActionPreference = 'Stop'
@@ -17,7 +19,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Psylaunch build failed.' }
 $exe = Join-Path $framework 'platforms/windows/out/Psylaunch.exe'
 $local = Join-Path $root 'local-build'
 New-Item -ItemType Directory -Force -Path $local | Out-Null
-$data = Join-Path $local 'data'
+$data = if ($DataDir) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataDir) } else { Join-Path $local 'data' }
 $tree = Join-Path $local 'ui-tree.json'
 $arguments = @('--manifest', ('"' + $manifest + '"'), '--std-catalog', ('"' + $catalog + '"'),
                '--data-dir', ('"' + $data + '"'))
@@ -25,5 +27,9 @@ $check = Start-Process -FilePath $exe -ArgumentList ($arguments + @('--dump-ui-t
 if ($check.ExitCode -ne 0 -or !(Test-Path -LiteralPath $tree)) { throw 'Psylaunch UI tree check failed.' }
 Write-Host "Validated UI tree at $tree"
 if ($Run) {
+    if ($GameDir) {
+        $selected = (Resolve-Path -LiteralPath $GameDir).Path
+        $arguments += @('--game-dir', ('"' + $selected + '"'))
+    }
     Start-Process -FilePath $exe -ArgumentList $arguments
 }

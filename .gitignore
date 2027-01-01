@@ -1,6 +1,7 @@
 # Allow only project files. Disc images, extracted games and patches stay local.
 /*
 !/.gitignore
+!/.gitattributes
 !/README.md
 !/docs/
 !/tools/

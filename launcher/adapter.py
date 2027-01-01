@@ -59,6 +59,9 @@ def handle(hook, request):
     if hook == "on_setting_changed":
         payload = request.get("payload") or {}
         try:
+            if (payload.get("settingKey") == "sui.fix_paths" and payload.get("value") is False
+                    and fix_manager.status(request.get("gameDir"), request.get("dataDir")) == "portable"):
+                raise ValueError("The portable fix requires folder creation fixes to remain enabled.")
             sui_config.update(request.get("gameDir"), request.get("dataDir"),
                               payload.get("settingKey"), payload.get("value"))
         except (ValueError, OSError, TypeError) as exc:
@@ -72,6 +75,10 @@ def handle(hook, request):
                 source = (request.get("settings") or {}).get("fix_source")
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"))
                 message = "Sui's Fix installed. Restart the game to use it."
+            elif action == "install_portable_sui":
+                source = (request.get("settings") or {}).get("fix_source")
+                fix_manager.install(request.get("gameDir"), source, request.get("dataDir"), portable=True)
+                message = "Experimental portable Sui's Fix installed. Restart the game to use it."
             elif action == "remove_sui":
                 fix_manager.uninstall(request.get("gameDir"), request.get("dataDir"))
                 message = "Managed fix removed. The configuration was backed up."
@@ -106,13 +113,20 @@ def handle(hook, request):
         if not exe:
             return error("missing_executable", "Bloodline.exe was not found.")
         warnings = []
-        fix_status = fix_manager.status(exe.parent)
+        fix_status = fix_manager.status(exe.parent, request.get("dataDir"))
         if fix_status == "missing":
             warnings.append("Sui's Fix is missing. Set it up in Compatibility for recommended desktop and path fixes.")
         elif fix_status == "unverified":
             warnings.append("The existing dinput8 files could not be verified as the pinned Sui's Fix. Check Compatibility before launching.")
-        if fix_status == "pinned" and not fix_manager.edition(exe):
+        if fix_status in ("pinned", "portable") and not fix_manager.edition(exe):
             warnings.append("Sui's Fix is present with an unverified executable. Its hooks are build-specific.")
+        if fix_status == "portable":
+            try:
+                _, _, settings, _ = sui_config.load(exe.parent)
+                if not settings["sui.fix_paths"]:
+                    warnings.append("The portable fix requires folder creation fixes. Enable them in Compatibility.")
+            except (ValueError, OSError):
+                warnings.append("The portable fix configuration could not be read.")
         return response({"executable": str(exe.resolve()), "args": [],
                          "cwd": str(exe.parent.resolve()), "env": {},
                          "preflightWarnings": warnings})

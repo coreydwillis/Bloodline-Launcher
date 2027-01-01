@@ -2,7 +2,7 @@
 
 ## Current progress
 
-The Windows Psylaunch manifest, adapter, Sui configuration editor and pinned-fix manager are implemented. The framework build, manifest lint, UI tree and fixture tests pass. See [development notes](launcher.md) for limitations and build instructions. No game installation or playtest has been performed.
+The Windows Psylaunch manifest, adapter, Sui configuration editor and fix manager are implemented. The framework build, manifest lint, UI tree and fixture tests pass. An isolated Polish extraction reached the installation check with upstream Sui and reached the main menu with the [portable Sui experiment](playtest.md). The [headless PsyNet UI preview](psynet-ui.md) passes its contract test. See [development notes](launcher.md) for limitations and build instructions.
 
 The [English text overlay](localization.md) now supports preview, backup, restore and interrupted-operation recovery. Its selected files match paths in the Polish MSI. In-game translation coverage remains untested.
 

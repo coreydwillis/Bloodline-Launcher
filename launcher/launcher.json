@@ -146,6 +146,14 @@
               "actionId": "install_sui"
             },
             {
+              "id": "install_portable_sui",
+              "type": "action_row",
+              "titleKey": "control.install_portable.title",
+              "subtitleKey": "control.install_portable.subtitle",
+              "buttonLabelKey": "control.install.button",
+              "actionId": "install_portable_sui"
+            },
+            {
               "id": "remove_sui",
               "type": "action_row",
               "titleKey": "control.remove.title",

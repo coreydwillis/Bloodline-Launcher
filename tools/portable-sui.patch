@@ -1,0 +1,37 @@
+diff --git a/dinput8/FixPaths.cpp b/dinput8/FixPaths.cpp
+index 7a8869d..8225523 100644
+--- a/dinput8/FixPaths.cpp
++++ b/dinput8/FixPaths.cpp
+@@ -95,9 +95,11 @@ extern "C" unsigned char __cdecl BlInitPaths_Fixed(void * /*hUnused — never re
+     OFSTRUCT ofs;
+     size_t   n;
+ 
+-    // ---- %windir%\Bloodline.ini ----
++    // ---- Bloodline.ini in the launch working directory ----
+     windirIni[0] = '\0';
+-    GetWindowsDirectoryA(windirIni, MAX_PATH);
++    const DWORD dirLength = GetCurrentDirectoryA(MAX_PATH, windirIni);
++    if (!dirLength || dirLength >= MAX_PATH - sizeof("\\Bloodline.ini"))
++        return 0;
+     lstrcatA(windirIni, "\\Bloodline.ini");
+ 
+     // ---- current working directory, trailing '\' stripped ----
+@@ -122,9 +124,9 @@ extern "C" unsigned char __cdecl BlInitPaths_Fixed(void * /*hUnused — never re
+ 
+     // ---- read PATHS (relative ini name resolves against %windir%) ----
+     GetPrivateProfileStringA(L(STR_PATHS), L(STR_WORKDIR_KEY), L(STR_NENI),
+-        workDir, 0x503, L(STR_INI_WORK));
++        workDir, 0x503, windirIni);
+     GetPrivateProfileStringA(L(STR_PATHS2), L(STR_RUNDIR_KEY), L(STR_NENI2),
+-        runDir, 0x503, L(STR_INI_RUN));
++        runDir, 0x503, windirIni);
+ 
+     n = strlen(workDir);
+     if (n > 0 && workDir[n - 1] == '\\') workDir[n - 1] = '\0';
+@@ -188,4 +190,4 @@ extern "C" unsigned char __cdecl BlInitPaths_Fixed(void * /*hUnused — never re
+         lstrcatA(gp->m_workDirCopy, "\\");
+     }
+     return 1;
+-}
+\ No newline at end of file
++}

@@ -68,7 +68,7 @@ if ($ExportTablesPath) {
     $tables = @{
         Directory = @(Read-MsiTable 'Directory' @('Directory', 'Directory_Parent', 'DefaultDir'))
         Component = @(Read-MsiTable 'Component' @('Component', 'Directory_'))
-        File = @(Read-MsiTable 'File' @('File', 'FileName', 'Component_'))
+        File = @(Read-MsiTable 'File' @('File', 'FileName', 'Component_', 'FileSize'))
     }
     $json = $tables | ConvertTo-Json -Depth 5 -Compress
     $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ExportTablesPath)
