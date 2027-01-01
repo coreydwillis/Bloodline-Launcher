@@ -5,11 +5,13 @@ import json
 from pathlib import Path
 import sys
 if __package__:
-    from . import sui_config, fix_manager, text_overlay
+    from . import sui_config, fix_manager, text_overlay, save_backup, runtime_inspect
 else:
     import sui_config
     import fix_manager
     import text_overlay
+    import save_backup
+    import runtime_inspect
 
 
 def response(result):
@@ -89,6 +91,17 @@ def handle(hook, request):
                 sui_config.apply_preset(request.get("gameDir"), request.get("dataDir"),
                                         action.removeprefix("preset_"))
                 message = "Sui's Fix preset applied. The previous configuration was backed up."
+            elif action == "backup_saves":
+                folder = save_backup.backup(request.get("gameDir"), request.get("dataDir"))
+                message = f"Save and configuration snapshot created at {folder}."
+            elif action == "diagnose_game":
+                report = runtime_inspect.write_report(request.get("gameDir"), request.get("dataDir"))
+                message = f"Local diagnostics saved at {report}. No data was sent."
+            elif action == "restore_saves":
+                source = (request.get("settings") or {}).get("snapshot_source")
+                recovery = save_backup.restore(request.get("gameDir"), source, request.get("dataDir"))
+                message = ("Snapshot restored. Previous files were backed up." if recovery
+                           else "Snapshot restored. No previous files were present.")
             elif action == "preview_text":
                 source = (request.get("settings") or {}).get("text_source")
                 _, entries = text_overlay.plan(request.get("gameDir"), source)

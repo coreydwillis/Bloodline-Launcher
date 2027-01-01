@@ -48,9 +48,15 @@ for row in tables["File"]:
     folder = relative(components.get(row["Component_"], ""))
     name = long_name(row["FileName"])
     if folder is not None and str(folder).casefold() == "czech" and name.casefold() in names:
-        selected[row["File"]] = name
+        selected[row["File"]] = Path("Czech") / name
 if len(selected) != len(names):
     raise ValueError("MSI paths do not cover the selected text files.")
+executables = [row["File"] for row in tables["File"]
+               if relative(components.get(row["Component_"], "")) == Path()
+               and long_name(row["FileName"]).casefold() == "bloodline.exe"]
+if len(executables) != 1:
+    raise ValueError("The MSI must contain one game executable at INSTALLDIR.")
+selected[executables[0]] = Path("Bloodline.exe")
 
 class FileInCabinet(ctypes.Structure):
     _fields_ = [("NameInCabinet", wintypes.LPCWSTR), ("FileSize", wintypes.DWORD),
@@ -69,7 +75,6 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as temp:
     game = temp / "game"
     target = game / "Czech"
     target.mkdir(parents=True)
-    (game / "Bloodline.exe").write_bytes(b"fixture marker")
     image = args.iso
     cab = temp / "DATA1.CAB"
     with image.open("rb") as f:
@@ -117,7 +122,7 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as temp:
                 key = info.NameInCabinet
                 if key not in selected:
                     return 2
-                path = str(target / selected[key])
+                path = str(game / selected[key])
                 if len(path) >= 260:
                     raise ValueError("Target path exceeds Windows cabinet limit")
                 info.FullTargetName = path
@@ -132,10 +137,10 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as temp:
     if errors or len(extracted) != len(selected):
         raise ValueError(f"Cabinet extraction incomplete: {len(extracted)} of {len(selected)}. {errors}")
     originals = {p.name: p.read_bytes() for p in target.iterdir()}
-    if text_overlay.install(game, source, temp / "data") != len(selected):
+    if text_overlay.install(game, source, temp / "data") != len(names):
         raise ValueError("Unexpected installation count.")
-    if text_overlay.remove(game, temp / "data") != len(selected):
+    if text_overlay.remove(game, temp / "data") != len(names):
         raise ValueError("Unexpected restoration count.")
     if originals != {p.name: p.read_bytes() for p in target.iterdir()}:
         raise ValueError("Restoration did not match the original text.")
-    print("Verified install and byte-for-byte restore against", len(selected), "original Polish text files.")
+    print("Verified install and byte-for-byte restore against", len(names), "original Polish text files.")

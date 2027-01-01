@@ -6,9 +6,9 @@ from pathlib import Path
 import tempfile
 
 if __package__:
-    from .fix_manager import create_file
+    from .fix_manager import create_file, edition
 else:
-    from fix_manager import create_file
+    from fix_manager import create_file, edition
 
 TEXT_FINGERPRINT = "deeb7759db9307b8ea91ecf46e84adaebaaf77bfa1e490f7e473985ba0a30f6e"
 TEXT_COUNT = 185
@@ -71,6 +71,8 @@ def plan(game_dir, source_dir):
     target = game / "Czech"
     if not (game / "Bloodline.exe").is_file() or not target.is_dir() or target.is_symlink():
         raise ValueError("The game folder must contain Bloodline.exe and a Czech directory.")
+    if edition(game / "Bloodline.exe") != "polish_1000000":
+        raise ValueError("The English overlay requires the verified Polish executable.")
     source = source_files(source_dir)
     names = {}
     for p in target.iterdir():

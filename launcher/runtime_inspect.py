@@ -1,0 +1,112 @@
+"""Read-only PE inspection and local diagnostics for Bloodline."""
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import tempfile
+
+if __package__:
+    from . import fix_manager, save_backup
+else:
+    import fix_manager
+    import save_backup
+
+
+def imports(path):
+    if path.stat().st_size > 64 * 1024 * 1024:
+        raise ValueError("PE file exceeds the inspection limit.")
+    data = path.read_bytes()
+    def unpack(fmt, offset):
+        if offset < 0 or offset + struct.calcsize(fmt) > len(data):
+            raise ValueError("Truncated PE file.")
+        return struct.unpack_from(fmt, data, offset)
+    if len(data) < 64 or data[:2] != b"MZ":
+        raise ValueError("Not a PE executable.")
+    pe, = unpack("<I", 0x3c)
+    if data[pe:pe + 4] != b"PE\0\0":
+        raise ValueError("Invalid PE signature.")
+    machine, count = unpack("<HH", pe + 4)
+    optional_size, = unpack("<H", pe + 20)
+    optional = pe + 24
+    magic, = unpack("<H", optional)
+    directory_offset = {0x10b: 96, 0x20b: 112}.get(magic)
+    if directory_offset is None or optional_size < directory_offset + 16 or count > 96:
+        raise ValueError("Unsupported PE optional header.")
+    import_rva, import_size = unpack("<II", optional + directory_offset + 8)
+    sections = []
+    for i in range(count):
+        entry = optional + optional_size + 40 * i
+        virtual_size, rva, raw_size, raw = unpack("<IIII", entry + 8)
+        sections.append((rva, max(virtual_size, raw_size), raw, raw_size))
+    def offset(rva, size=1):
+        for start, span, raw, raw_size in sections:
+            delta = rva - start
+            if 0 <= delta and delta + size <= span and delta + size <= raw_size:
+                result = raw + delta
+                if result + size <= len(data):
+                    return result
+        raise ValueError("Import RVA is outside the file sections.")
+    names = []
+    if import_rva:
+        for i in range(min(import_size // 20, 4096)):
+            descriptor = unpack("<IIIII", offset(import_rva + i * 20, 20))
+            if not any(descriptor):
+                break
+            start = offset(descriptor[3])
+            end = data.find(b"\0", start, start + 512)
+            if end < 0:
+                raise ValueError("Invalid import name.")
+            name = data[start:end].decode("ascii", errors="strict")
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+                raise ValueError("Unsupported import name.")
+            names.append(name)
+    return machine, names
+
+
+def inspect(game_dir):
+    root = save_backup.game_root(game_dir)
+    windows = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    files = {}
+    for name in ("Bloodline.exe", "dinput8.dll"):
+        path = root / name
+        if not path.is_file() or save_backup.linked(path):
+            files[name] = {"present": False}
+            continue
+        try:
+            machine, dependencies = imports(path)
+            system = windows / "SysWOW64" if machine == 0x14c else windows / "System32"
+            if not system.is_dir():
+                system = windows / "System32"
+            resolved = {}
+            for dep in dependencies:
+                if dep.lower().startswith(("api-ms-win-", "ext-ms-")):
+                    location = "windows-api-set"
+                elif (root / dep).is_file():
+                    location = "game-folder"
+                elif (system / dep).is_file():
+                    location = "windows-system-folder"
+                else:
+                    location = "not-found-in-checked-folders"
+                resolved[dep] = location
+            files[name] = {"present": True, "machine": hex(machine), "imports": resolved}
+        except (ValueError, OSError, UnicodeError):
+            files[name] = {"present": True, "inspection": "unavailable"}
+    return {"version": 1, "edition": fix_manager.edition(root / "Bloodline.exe"),
+            "exeSha256": save_backup.file_hash(root / "Bloodline.exe"),
+            "files": files, "gameData": {
+                name: (root / name).exists() for name in ("Save", "Default.cfe", "system.cfg")
+            }, "limitations": "Static imports only. Runtime DLL loads and other search paths are not checked."}
+
+
+def write_report(game_dir, data_dir):
+    if not data_dir:
+        raise ValueError("Missing launcher data directory.")
+    report = inspect(game_dir)
+    report["fixStatus"] = fix_manager.status(game_dir, data_dir)
+    folder = Path(data_dir) / "diagnostics"
+    folder.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix="bloodline-", suffix=".json", dir=folder)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(report, stream, indent=2)
+    return Path(name)

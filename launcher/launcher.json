@@ -61,7 +61,7 @@
       "adapter.py"
     ],
     "protocolVersion": 1,
-    "timeoutMs": 15000
+    "timeoutMs": 300000
   },
   "home": {
     "launchButton": {
@@ -110,6 +110,14 @@
               "titleKey": "action.open_game",
               "buttonLabelKey": "action.open",
               "builtinAction": "open_game_folder"
+            },
+            {
+              "id": "diagnose_game",
+              "type": "action_row",
+              "titleKey": "action.diagnose",
+              "subtitleKey": "action.diagnose.help",
+              "buttonLabelKey": "action.diagnose.button",
+              "actionId": "diagnose_game"
             }
           ]
         }
@@ -389,6 +397,48 @@
               "buttonLabelKey": "control.recover_text.button",
               "actionId": "recover_text",
               "subtitleKey": "control.recover_text.subtitle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "saves",
+      "titleKey": "tab.saves",
+      "icon": "settings",
+      "kind": "settings",
+      "sections": [
+        {
+          "id": "save_snapshots",
+          "titleKey": "section.snapshots",
+          "subtitleKey": "section.snapshots.help",
+          "controls": [
+            {
+              "id": "backup_saves",
+              "type": "action_row",
+              "titleKey": "action.backup_saves",
+              "buttonLabelKey": "action.backup_button",
+              "actionId": "backup_saves"
+            },
+            {
+              "id": "snapshot_source",
+              "type": "path_picker",
+              "pickerMode": "directory",
+              "titleKey": "control.snapshot_source",
+              "subtitleKey": "control.snapshot_source.help",
+              "default": "",
+              "bind": {
+                "driver": "launcher_json",
+                "key": "saves.source"
+              }
+            },
+            {
+              "id": "restore_saves",
+              "type": "action_row",
+              "titleKey": "action.restore_saves",
+              "subtitleKey": "action.restore_saves.help",
+              "buttonLabelKey": "action.restore_button",
+              "actionId": "restore_saves"
             }
           ]
         }

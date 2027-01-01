@@ -1,0 +1,11 @@
+# Local diagnostics
+
+Select the game folder in Game and choose **Check installation**. The launcher writes a JSON report under the `diagnostics` directory in its data folder. The status message gives the report path. Reports are created locally and are never uploaded.
+
+The report includes the executable fingerprint, recognized edition, managed fix status, presence of known save and configuration paths, and static PE import names and locations. It omits the game folder's absolute path and user data contents. Review a report before sharing it.
+
+The report checks the game folder and the appropriate Windows system folder. It cannot establish whether every DLL will load, detect all runtime dependencies, or validate gameplay. The same read-only inspection is available from the command line.
+
+```powershell
+py -3 tools/Inspect-GameRuntime.py 'C:\path\to\Bloodline'
+```

@@ -16,6 +16,10 @@ Project discussion is tracked in [roadmap issue #1](https://github.com/coreydwil
 
 The Language page previews and installs the supplied [English text overlay](docs/localization.md) with backup and recovery. It leaves voices, maps and textures untouched.
 
+The Saves page supports local [save and configuration snapshots](docs/saves.md).
+
+Use **Check installation** on the Game page for [local diagnostics](docs/diagnostics.md).
+
 An isolated Polish test copy has been prepared locally. A [portable Sui build](docs/playtest.md) provides game-local path configuration for extracted copies. Its runtime behavior remains under test.
 
 The launcher contains no game assets or bundled fix binaries. The [PsyNet UI preview](docs/psynet-ui.md) builds against the single-player core. In-game rendering and release packaging remain open.

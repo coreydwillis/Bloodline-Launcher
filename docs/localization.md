@@ -2,7 +2,7 @@
 
 The Language page can preview, install and restore the text files from the supplied English subtitles folder. Select the installed game and the supplied `English subtitles` directory or its `Czech` subdirectory. Preview checks the source fingerprint and verifies that every destination already exists. Install backs up original bytes before replacing files.
 
-The overlay targets the Polish release for which the translation author reported playtesting. Czech and Russian compatibility is unverified. The launcher checks file names and the source fingerprint, but does not yet authenticate the installed edition. Use a disposable Polish installation for initial testing and close the game before changes.
+The overlay targets the Polish release for which the translation author reported playtesting. Czech and Russian compatibility is unverified. The launcher checks the source fingerprint and the inspected Polish executable before applying the overlay. Use a disposable Polish installation for initial testing and close the game before changes.
 
 ## Evidence
 

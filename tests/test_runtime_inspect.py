@@ -1,0 +1,62 @@
+import json
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+
+from launcher import adapter, runtime_inspect
+
+
+def sample_pe():
+    data = bytearray(0x400)
+    data[:2] = b"MZ"
+    struct.pack_into("<I", data, 0x3c, 0x80)
+    data[0x80:0x84] = b"PE\0\0"
+    struct.pack_into("<HH", data, 0x84, 0x14c, 1)
+    struct.pack_into("<H", data, 0x94, 224)
+    optional = 0x98
+    struct.pack_into("<H", data, optional, 0x10b)
+    struct.pack_into("<II", data, optional + 104, 0x1000, 40)
+    struct.pack_into("<IIII", data, optional + 224 + 8, 0x200, 0x1000, 0x200, 0x200)
+    struct.pack_into("<IIIII", data, 0x200, 1, 0, 0, 0x1050, 1)
+    data[0x250:0x25d] = b"KERNEL32.dll\0"
+    return data
+
+
+class RuntimeInspectTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.game = self.root / "game"
+        self.game.mkdir()
+        self.exe = self.game / "Bloodline.exe"
+        self.exe.write_bytes(sample_pe())
+
+    def test_imports_and_report(self):
+        self.assertEqual(runtime_inspect.imports(self.exe), (0x14c, ["KERNEL32.dll"]))
+        result = adapter.handle("run_action", {
+            "protocolVersion": 1, "hook": "run_action", "gameDir": str(self.game),
+            "dataDir": str(self.root / "data"), "payload": {"actionId": "diagnose_game"}})
+        self.assertTrue(result["ok"])
+        report = next((self.root / "data/diagnostics").glob("*.json")).read_text(encoding="utf-8")
+        self.assertNotIn(str(self.root), report)
+        parsed = json.loads(report)
+        self.assertEqual(parsed["files"]["Bloodline.exe"]["machine"], "0x14c")
+        self.assertFalse(parsed["files"]["dinput8.dll"]["present"])
+
+    def test_truncated_and_invalid_imports(self):
+        for data in (b"MZ", sample_pe()[:0x220]):
+            self.exe.write_bytes(data)
+            with self.assertRaises(ValueError):
+                runtime_inspect.imports(self.exe)
+        data = sample_pe()
+        struct.pack_into("<I", data, 0x20c, 0xffffffff)
+        self.exe.write_bytes(data)
+        with self.assertRaises(ValueError):
+            runtime_inspect.imports(self.exe)
+        self.assertEqual(runtime_inspect.inspect(self.game)["files"]["Bloodline.exe"]["inspection"], "unavailable")
+
+
+if __name__ == "__main__":
+    unittest.main()

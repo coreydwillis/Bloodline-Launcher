@@ -6,6 +6,8 @@ The Windows Psylaunch manifest, adapter, Sui configuration editor and fix manage
 
 The [English text overlay](localization.md) now supports preview, backup, restore and interrupted-operation recovery. Its selected files match paths in the Polish MSI. In-game translation coverage remains untested.
 
+Local [save snapshots](saves.md) cover the reported save folder and configuration files. Restore preserves a backup of existing files. In-game save and reload testing remains open.
+
 ## 1. Establish a clean baseline
 
 1. Inspect disc trees and install each edition into a separate user-writable test directory. Record installer requirements, executable names, versions, hashes and file layout.

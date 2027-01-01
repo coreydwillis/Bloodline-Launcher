@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from launcher import text_overlay as overlay
+from launcher import fix_manager, text_overlay as overlay
 
 
 class TextOverlayTests(unittest.TestCase):
@@ -17,6 +17,9 @@ class TextOverlayTests(unittest.TestCase):
         (self.game / "Czech").mkdir(parents=True)
         self.source.mkdir()
         (self.game / "Bloodline.exe").write_bytes(b"fixture")
+        edition = patch.object(fix_manager, "POLISH_EXE_SHA256", hashlib.sha256(b"fixture").hexdigest())
+        edition.start()
+        self.addCleanup(edition.stop)
         self.originals = {"one.txt": b"original one", "two.txt": b"original two"}
         self.translations = {"one.txt": b"English one", "two.txt": b"English two"}
         for name in self.originals:
@@ -54,6 +57,12 @@ class TextOverlayTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             overlay.install(self.game, self.source, self.data)
         self.assertEqual((self.game / "Czech" / "one.txt").read_bytes(), self.originals["one.txt"])
+
+    def test_reject_unverified_game(self):
+        (self.game / "Bloodline.exe").write_bytes(b"other edition")
+        with self.assertRaisesRegex(ValueError, "verified Polish"):
+            overlay.install(self.game, self.source, self.data)
+        self.assert_originals()
 
     def test_changed_game_file_stops_restore(self):
         overlay.install(self.game, self.source, self.data)
