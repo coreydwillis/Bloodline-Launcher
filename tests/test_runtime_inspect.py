@@ -72,5 +72,34 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertEqual(runtime_inspect.missing_x86_vc_runtime(self.game, windows), [])
 
 
+    def test_path_and_sui_config_are_redacted(self):
+        # Missing files
+        rep = runtime_inspect.inspect(self.game)
+        self.assertEqual(rep["pathConfig"], {"present": False})
+        self.assertEqual(rep["suiConfig"], {"present": False})
+
+        # Matching Bloodline.ini
+        (self.game / "Bloodline.ini").write_text(
+            f"[PATHS]\r\nWORK_DIR={self.game}\r\nRUN_DIR={self.game}\r\n",
+            encoding="ascii",
+        )
+        rep = runtime_inspect.inspect(self.game)
+        self.assertEqual(rep["pathConfig"], {
+            "present": True, "valid": True,
+            "WORK_DIR": "matches_game_dir", "RUN_DIR": "matches_game_dir",
+        })
+        self.assertNotIn(str(self.root), json.dumps(rep))
+
+        # Mismatched WORK_DIR must still redact raw paths
+        (self.game / "Bloodline.ini").write_text(
+            f"[PATHS]\r\nWORK_DIR={self.root / 'other'}\r\nRUN_DIR={self.game}\r\n",
+            encoding="ascii",
+        )
+        rep = runtime_inspect.inspect(self.game)
+        self.assertEqual(rep["pathConfig"]["WORK_DIR"], "mismatch")
+        self.assertEqual(rep["pathConfig"]["RUN_DIR"], "matches_game_dir")
+        self.assertNotIn(str(self.root), json.dumps(rep))
+
+
 if __name__ == "__main__":
     unittest.main()
