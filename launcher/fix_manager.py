@@ -174,6 +174,60 @@ def install(game_dir, source_dir, data_dir, portable=False):
         raise
 
 
+def adopt_exact_portable(game_dir, source_dir, data_dir):
+    """Record exact bundled portable files when a launcher's data folder is new.
+
+    This only adopts byte-for-byte files from the current verified package. It
+    does not replace game files or claim modified/unknown compatibility files.
+    """
+    if not game_dir or not source_dir or not data_dir:
+        return False
+    game, source = Path(game_dir).resolve(), Path(source_dir).resolve()
+    executable = game / "Bloodline.exe"
+    if edition(executable) != "polish_1000000":
+        return False
+    record = record_path(game, data_dir)
+    if record.exists() or record.is_symlink():
+        return False
+    try:
+        manifest = json.loads((source / "portable-build.json").read_text(encoding="utf-8"))
+        dll, ini, path_ini = (game / "dinput8.dll", game / "dinput8.ini", game / "Bloodline.ini")
+        source_dll = source / "dinput8.dll"
+        source_ini = source / "dinput8.ini"
+        if (not isinstance(manifest, dict)
+                or manifest.get("sourceCommit") != PORTABLE_SOURCE
+                or manifest.get("patchSha256") != PORTABLE_PATCH
+                or not source_dll.is_file() or source_dll.is_symlink()
+                or manifest.get("dllSha256") != digest(source_dll.read_bytes())
+                or not source_ini.is_file() or source_ini.is_symlink()
+                or digest(source_ini.read_bytes().replace(b"\r\n", b"\n")) != SUI_INI_SHA256):
+            return False
+        if any(not path.is_file() or path.is_symlink() for path in (dll, ini, path_ini)):
+            return False
+        if (digest(dll.read_bytes()) != manifest["dllSha256"]
+                or digest(ini.read_bytes().replace(b"\r\n", b"\n")) != SUI_INI_SHA256
+                or path_ini.read_bytes() != portable_path_config(game)):
+            return False
+        sui_config.load(game)
+        metadata = {"version": 2, "game": str(game), "state": "installed",
+                    "dllSha256": digest(dll.read_bytes()),
+                    "iniSha256": digest(ini.read_bytes()),
+                    "patchSha256": PORTABLE_PATCH,
+                    "bloodlineIniSha256": digest(path_ini.read_bytes())}
+        record.parent.mkdir(parents=True, exist_ok=True)
+        create_file(record, json.dumps(metadata).encode("utf-8"))
+        if status(game, data_dir) == "portable":
+            return True
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    try:
+        if record.is_file() and not record.is_symlink():
+            record.unlink()
+    except OSError:
+        pass
+    return False
+
+
 def read_record(game_dir, data_dir):
     if not game_dir or not data_dir:
         raise ValueError("Select a game folder first.")

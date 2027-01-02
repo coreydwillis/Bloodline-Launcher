@@ -356,6 +356,10 @@ def handle(hook, request, progress=None):
             return error("missing_executable", "Bloodline.exe was not found.")
         warnings = []
         fix_status = fix_manager.status(exe.parent, request.get("dataDir"))
+        if fix_status == "unverified":
+            source = bundled_portable_source()
+            if source and fix_manager.adopt_exact_portable(exe.parent, source, request.get("dataDir")):
+                fix_status = "portable"
         if fix_status == "portable":
             try:
                 _, _, metadata = fix_manager.read_record(exe.parent, request.get("dataDir"))

@@ -144,6 +144,38 @@ class FixManagerTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual((self.game / "dinput8.dll").read_bytes(), updated_dll)
 
+    def test_launch_plan_adopts_exact_bundled_portable_files_with_fresh_data(self):
+        self.portable_fixture()
+        fix_manager.record_path(self.game, self.data).unlink()
+        (self.data / "managed-fixes").rmdir()
+        with patch.object(adapter, "bundled_portable_source", return_value=str(self.source)), \
+             patch.object(adapter.game_process, "is_running", return_value=False), \
+             patch.object(fix_manager, "SUI_INI_SHA256", fix_manager.digest(self.ini)), \
+             patch.object(fix_manager, "SUI_DLL_SHA256", "0" * 64):
+            result = adapter.handle("build_launch_plan", {
+                "protocolVersion": 1, "hook": "build_launch_plan", "platform": "windows",
+                "gameDir": str(self.game), "dataDir": str(self.data)})
+            self.assertEqual(fix_manager.status(self.game, self.data), "portable")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["preflightWarnings"], [])
+
+    def test_launch_plan_does_not_adopt_modified_unverified_proxy(self):
+        self.portable_fixture()
+        fix_manager.record_path(self.game, self.data).unlink()
+        proxy = self.game / "dinput8.dll"
+        proxy.write_bytes(b"changed or unknown proxy")
+        with patch.object(adapter, "bundled_portable_source", return_value=str(self.source)), \
+             patch.object(adapter.game_process, "is_running", return_value=False), \
+             patch.object(fix_manager, "SUI_INI_SHA256", fix_manager.digest(self.ini)):
+            result = adapter.handle("build_launch_plan", {
+                "protocolVersion": 1, "hook": "build_launch_plan", "platform": "windows",
+                "gameDir": str(self.game), "dataDir": str(self.data)})
+        self.assertTrue(result["ok"])
+        self.assertTrue(any("could not be verified" in item
+                            for item in result["result"]["preflightWarnings"]))
+        self.assertFalse(fix_manager.record_path(self.game, self.data).exists())
+        self.assertEqual(proxy.read_bytes(), b"changed or unknown proxy")
+
     def test_portable_changed_path_config_is_preserved(self):
         self.portable_fixture()
         path = self.game / "Bloodline.ini"
