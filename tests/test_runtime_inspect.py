@@ -153,6 +153,32 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertEqual(result["moduleName"], "dinput8.dll")
         self.assertEqual(result["exceptionCode"], "0xc0000005")
 
+    def test_windows_crash_parser_correlates_path_free_wer_details_by_report_id(self):
+        application_error = f'''<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System>
+          <EventID>1000</EventID><EventRecordID>231553</EventRecordID>
+          <TimeCreated SystemTime="2027-01-02T01:02:03.000Z" /></System><EventData>
+          <Data Name="AppName">Bloodline.exe</Data><Data Name="AppPath">{self.game / 'Bloodline.exe'}</Data>
+          <Data Name="ModuleName">Bloodline.exe</Data><Data Name="ExceptionCode">c000041d</Data>
+          <Data Name="FaultingOffset">00012174</Data>
+          <Data Name="IntegratorReportId">3fbaa7e1-dcac-4404-a53b-9d166b4281ef</Data></EventData></Event>'''
+        wer = '''<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System>
+          <Provider Name="Windows Error Reporting"/><EventID>1001</EventID><EventRecordID>231554</EventRecordID>
+          <TimeCreated SystemTime="2027-01-02T01:02:04.000Z" /></System><EventData>
+          <Data Name="EventName">APPCRASH</Data><Data Name="Bucket">-1036079447</Data>
+          <Data Name="HashedBucket">119083a679b54a78cbb438ed6dc72743</Data>
+          <Data Name="BucketType">1</Data><Data Name="ReportStatus">268435456</Data>
+          <Data Name="ReportId">3fbaa7e1-dcac-4404-a53b-9d166b4281ef</Data>
+          <Data Name="StorePath">C:\\Users\\Secret\\WER\\ReportArchive</Data>
+          <Data Name="AttachedFiles">C:\\Users\\Secret\\WER\\crash.dmp</Data></EventData></Event>'''
+        result = runtime_inspect.parse_windows_crash_events(application_error + wer, self.game)
+        self.assertEqual(result["werEventRecordId"], 231554)
+        self.assertEqual(result["werEventName"], "APPCRASH")
+        self.assertEqual(result["werBucket"], "-1036079447")
+        self.assertEqual(result["werHashedBucket"], "119083a679b54a78cbb438ed6dc72743")
+        self.assertEqual(result["werBucketType"], "1")
+        self.assertEqual(result["werReportStatus"], "268435456")
+        self.assertNotIn("Secret", json.dumps(result))
+
 
 if __name__ == "__main__":
     unittest.main()

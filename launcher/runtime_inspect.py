@@ -167,7 +167,7 @@ def inspect_windows_crash(game_dir):
     try:
         result = subprocess.run(
             [str(wevtutil), "qe", "Application",
-             "/q:*[System[(EventID=1000)]]", "/c:128", "/rd:true", "/f:xml"],
+             "/q:*[System[(EventID=1000 or EventID=1001)]]", "/c:256", "/rd:true", "/f:xml"],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
         if result.returncode or len(result.stdout) > 2_000_000:
@@ -192,9 +192,22 @@ def parse_windows_crash_events(xml_text, game_dir):
     executable = (Path(game_dir) / "Bloodline.exe").name.casefold()
     events = [root] if root.tag == f"{namespace}Event" else root.findall(f"{namespace}Event")
     expected_path = str((Path(game_dir) / "Bloodline.exe").resolve()).casefold()
+    wer_records = {}
+    crash_records = []
     for event in events:
         values = {node.get("Name"): node.text or ""
                   for node in event.findall(f"./{namespace}EventData/{namespace}Data") if node.get("Name")}
+        system = event.find(f"./{namespace}System")
+        event_id_node = event.find(f"./{namespace}System/{namespace}EventID")
+        event_id = event_id_node.text if event_id_node is not None else None
+        provider = system.find(f"{namespace}Provider") if system is not None else None
+        provider_name = provider.get("Name", "") if provider is not None else ""
+        if (event_id == "1001" and provider_name.casefold() == "windows error reporting"
+                and values.get("ReportId")):
+            wer_records[values["ReportId"].casefold()] = (event, values)
+            continue
+        if event_id not in (None, "1000"):
+            continue
         if Path(values.get("AppName", "")).name.casefold() != executable:
             continue
         app_path = values.get("AppPath")
@@ -213,6 +226,19 @@ def parse_windows_crash_events(xml_text, game_dir):
             value = values.get(key)
             if value and re.fullmatch(r"[A-Za-z0-9_.+-]{1,80}", value):
                 result[key[0].lower() + key[1:]] = value
+        crash_records.append((result, values))
+    for result, values in crash_records:
+        report_id = values.get("IntegratorReportId", "")
+        wer_record = wer_records.get(report_id.casefold()) if report_id else None
+        if wer_record:
+            wer_event, wer_values = wer_record
+            wer_id = wer_event.find(f"./{namespace}System/{namespace}EventRecordID")
+            if wer_id is not None and wer_id.text and re.fullmatch(r"[0-9]{1,20}", wer_id.text):
+                result["werEventRecordId"] = int(wer_id.text)
+            for key in ("EventName", "Bucket", "HashedBucket", "BucketType", "ReportStatus"):
+                value = wer_values.get(key)
+                if value and re.fullmatch(r"[A-Za-z0-9_.+-]{1,80}", value):
+                    result["wer" + key] = value
         return result
     return {"available": True, "found": False}
 
