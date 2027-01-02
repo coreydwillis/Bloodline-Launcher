@@ -84,7 +84,7 @@ def find_executable(folder):
 
 def require_verified_sui(request):
     if fix_manager.status(request.get("gameDir"), request.get("dataDir")) not in ("pinned", "portable"):
-        raise ValueError("Install a verified Sui's Fix before changing its settings. Existing proxies are left untouched.")
+        raise ValueError("Install verified compatibility files before changing these settings. Existing proxy files are left untouched.")
 
 
 def bundled_portable_source():
@@ -145,7 +145,7 @@ def install_from_media(request, progress=None):
         except OSError:
             pass
     if progress:
-        progress(0.96, "Applying the bundled Sui compatibility fixes.", "Compatibility fixes")
+        progress(0.96, "Applying the bundled compatibility fixes.", "Compatibility fixes")
     source = bundled_portable_source()
     message = f"Game installed and selected at {destination}."
     if source:
@@ -285,7 +285,7 @@ def handle(hook, request, progress=None):
             elif action == "install_sui":
                 source = (request.get("settings") or {}).get("fix_source")
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"))
-                message = "Sui's Fix installed. Restart the game to use it."
+                message = "Compatibility files installed. Restart the game to use them."
             elif action == "install_portable_sui":
                 source = (request.get("settings") or {}).get("fix_source") or bundled_portable_source()
                 fix_manager.install(request.get("gameDir"), source, request.get("dataDir"), portable=True)
@@ -300,7 +300,7 @@ def handle(hook, request, progress=None):
                 require_verified_sui(request)
                 sui_config.apply_preset(request.get("gameDir"), request.get("dataDir"),
                                         action.removeprefix("preset_"))
-                message = "Sui's Fix preset applied. The previous configuration was backed up."
+                message = "Compatibility preset applied. The previous configuration was backed up."
             elif action == "backup_saves":
                 folder = save_backup.backup(request.get("gameDir"), request.get("dataDir"))
                 message = f"Save and configuration snapshot created at {folder}."
@@ -373,9 +373,9 @@ def handle(hook, request, progress=None):
         if fix_status == "missing" and not ((pref := compatibility_preference(request)) and pref.exists()):
             warnings.append("Compatibility fixes are disabled. Use Compatibility to enable them for the verified edition.")
         elif fix_status == "unverified":
-            warnings.append("The existing dinput8 files could not be verified as the pinned Sui's Fix. Check Compatibility before launching.")
+            warnings.append("The existing dinput8 files could not be verified as launcher-managed compatibility files. Check Compatibility before launching.")
         if fix_status in ("pinned", "portable") and not fix_manager.edition(exe):
-            warnings.append("Sui's Fix is present with an unverified executable. Its hooks are build-specific.")
+            warnings.append("Compatibility files are present with an unverified executable. Their hooks are specific to the supported game build.")
         if fix_status in ("pinned", "portable"):
             missing_runtime = runtime_inspect.missing_x86_vc_runtime(exe.parent)
             if missing_runtime:

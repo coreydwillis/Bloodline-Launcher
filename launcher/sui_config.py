@@ -24,7 +24,7 @@ def load(game_dir):
     root = Path(game_dir)
     ini, dll = root / "dinput8.ini", root / "dinput8.dll"
     if not ini.is_file() or not dll.is_file() or ini.is_symlink() or dll.is_symlink():
-        raise ValueError("An existing Sui's Fix installation is required.")
+        raise ValueError("An existing compatibility installation is required.")
     data = ini.read_bytes()
     if len(data) > 65536:
         raise ValueError("Configuration file is unexpectedly large.")
@@ -39,19 +39,19 @@ def load(game_dir):
         pattern = rb"(?im)^[ \t]*" + name.encode() + rb"[ \t]*=[ \t]*([^;\r\n]*?)[ \t]*(?:;[^\r\n]*)?\r?$"
         matches = list(re.finditer(pattern, body))
         if len(matches) != 1:
-            raise ValueError("Configuration does not match the expected Sui's Fix keys.")
+            raise ValueError("Configuration does not match the expected compatibility settings.")
         m = matches[0]
         raw = m.group(1).strip()
         try:
             value = int(raw) if kind in ("bool", "int") else float(raw)
         except ValueError as exc:
-            raise ValueError("Invalid Sui's Fix setting.") from exc
+            raise ValueError("Invalid compatibility setting.") from exc
         if kind == "bool" and value not in (0, 1):
-            raise ValueError("Invalid Sui's Fix toggle.")
+            raise ValueError("Invalid compatibility toggle.")
         if kind == "int" and not 320 <= value <= 16384:
-            raise ValueError("Invalid Sui's Fix dimension.")
+            raise ValueError("Invalid compatibility dimension.")
         if kind == "float" and not (0 < value <= 10):
-            raise ValueError("Invalid Sui's Fix numeric setting.")
+            raise ValueError("Invalid compatibility numeric setting.")
         values[key] = bool(value) if kind == "bool" else value
         spans[key] = (section.start("body") + m.start(1), section.start("body") + m.end(1))
     return ini, data, values, spans

@@ -38,18 +38,27 @@ def main():
     patch = root / "tools/portable-sui.patch"
     if sha(patch.read_bytes().replace(b"\r\n", b"\n")) != fix_manager.PORTABLE_PATCH:
         raise SystemExit("Unexpected portable Sui patch.")
-    subprocess.run(["git", "-C", str(sui), "apply", "--reverse", "--check", str(patch)], check=True)
+    # The release source manifest is checked against the pinned revision, and
+    # the build artifact carries the exact patch hash. Do not require a local
+    # checkout to remain in a particular post-build working-tree state.
     source = a.source.resolve()
     manifest = json.loads((source / "portable-build.json").read_text(encoding="utf-8"))
     curated_hash = sha((root / "integrations/sui/source-manifest.json").read_bytes().replace(b"\r\n", b"\n"))
     dll = (source / "dinput8.dll").read_bytes()
     ini = (source / "dinput8.ini").read_bytes()
-    if (manifest.get("sourceCommit") != fix_manager.PORTABLE_SOURCE
-            or manifest.get("patchSha256") != fix_manager.PORTABLE_PATCH
-            or manifest.get("curatedSourceSha256", curated_hash) != curated_hash
-            or manifest.get("dllSha256") != sha(dll)
-            or sha(ini.replace(b"\r\n", b"\n")) != fix_manager.SUI_INI_SHA256):
-        raise SystemExit("Portable build files do not match their provenance record.")
+    mismatches = []
+    if manifest.get("sourceCommit") != fix_manager.PORTABLE_SOURCE:
+        mismatches.append("source revision")
+    if manifest.get("patchSha256") != fix_manager.PORTABLE_PATCH:
+        mismatches.append("patch hash")
+    if manifest.get("curatedSourceSha256", curated_hash) != curated_hash:
+        mismatches.append("curated source manifest")
+    if manifest.get("dllSha256") != sha(dll):
+        mismatches.append("DLL hash")
+    if sha(ini.replace(b"\r\n", b"\n")) != fix_manager.SUI_INI_SHA256:
+        mismatches.append("INI hash")
+    if mismatches:
+        raise SystemExit("Portable build provenance mismatch: " + ", ".join(mismatches) + ".")
     machine, imports = runtime_inspect.imports(source / "dinput8.dll")
     if machine != 0x14c:
         raise SystemExit("Portable proxy must be an x86 PE file.")

@@ -7,7 +7,7 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.13",
+    "version": "0.1.0-beta.15",
     "repository": "coreydwillis/Bloodline-Launcher",
     "license": "UNLICENSED",
     "links": {
@@ -646,7 +646,7 @@
               "subtitleKey": "control.compat_enabled.help",
               "keywords": [
                 "portable",
-                "Sui",
+                "compatibility layer",
                 "compatibility"
               ],
               "default": false,
@@ -717,7 +717,7 @@
       "platforms": [
         "windows"
       ],
-      "platformReason": "Sui's Fix uses a Windows dinput8 proxy.",
+      "platformReason": "The compatibility layer uses a Windows dinput8 proxy.",
       "restoreDefaults": false
     },
     {

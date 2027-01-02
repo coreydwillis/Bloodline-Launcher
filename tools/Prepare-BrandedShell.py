@@ -100,8 +100,15 @@ def main():
             if (_gameProc != null)
             {
                 int exitCode = _gameProc.ExitCode;
+                // The verified game returns STATUS_NO_MORE_FILES after a clean Alt+F4 close.
+                bool failure = exitCode != 0 && exitCode != unchecked((int)0x80000006);
                 BloodlineLog.Write(_session.DataDir, "Bloodline exited with code " + exitCode +
-                    " (0x" + exitCode.ToString("X8") + ").", exitCode != 0);
+                    " (0x" + exitCode.ToString("X8") + ").", failure);
+                if (failure)
+                {
+                    // Capture the matching Windows Error Reporting details while they are recent.
+                    RunAdapterAction("diagnose_game");
+                }
             }
             _gameProc = null;""")
     (args.output / "LauncherForm.cs").write_text(form, encoding="utf-8")

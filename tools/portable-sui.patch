@@ -40,21 +40,56 @@ diff --git a/dinput8/dinput8.cpp b/dinput8/dinput8.cpp
 index 602c576..a1bd9fa 100644
 --- a/dinput8/dinput8.cpp
 +++ b/dinput8/dinput8.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "dinput8.h"
 +#include "BloodlineStartupGuard.h"
++#include "BloodlineSafeExit.h"
  #include <detours.h>
  #include "FixPaths.h"
  #include "FixMouse.h"
-@@ -108,6 +109,7 @@ bool WINAPI DllMain(HMODULE hModule, DWORD fdwReason, LPVOID lpReserved)
+@@ -108,6 +110,8 @@ bool WINAPI DllMain(HMODULE hModule, DWORD fdwReason, LPVOID lpReserved)
  		const float gammaValue = configReader.ReadFloat("MAIN", "Gamma", 1.0f);
  		FixGamma::Install(gammaValue > 0.0f ? gammaValue : 1.0f);
  		DetourTransactionCommit();
 +		InstallBloodlineStartupGuard();
++		InstallBloodlineSafeExit();
  
  		//LoadLibary
  		if (SuiString_EndsWith(loadAdditionalDLLName, ".dll"))
 
+diff --git a/dinput8/BloodlineSafeExit.h b/dinput8/BloodlineSafeExit.h
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/dinput8/BloodlineSafeExit.h
+@@ -0,0 +1,27 @@
++#pragma once
++#include <windows.h>
++#include <cstring>
++#include <detours.h>
++
++// The verified Polish build's menu Exit callback enters at this exact address.
++// Its later WM_CLOSE cleanup crashes at Bloodline+0x12174. End the process at
++// the callback entry after a strict code-signature check, letting Windows
++// reclaim process-owned resources without entering the unsafe cleanup path.
++static void (__cdecl *BloodlineTrueExitCallback)() = (void (__cdecl *)())0x005F1954;
++__declspec(noinline) static void __cdecl BloodlineSafeExitCallback()
++{
++    ExitProcess(0);
++}
++
++static bool InstallBloodlineSafeExit()
++{
++    if ((DWORD)GetModuleHandleW(nullptr) != 0x00400000) return false;
++    const BYTE expected[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x0C};
++    if (std::memcmp((const void *)0x005F1954, expected, sizeof(expected)) != 0) return false;
++    DetourTransactionBegin();
++    DetourUpdateThread(GetCurrentThread());
++    const LONG result = DetourAttach(&(PVOID&)BloodlineTrueExitCallback, BloodlineSafeExitCallback);
++    const LONG committed = DetourTransactionCommit();
++    return result == NO_ERROR && committed == NO_ERROR;
++}
++
 diff --git a/dinput8/BloodlineStartupGuard.h b/dinput8/BloodlineStartupGuard.h
 new file mode 100644
 index 0000000..0000000

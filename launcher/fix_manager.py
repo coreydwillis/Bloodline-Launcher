@@ -15,8 +15,9 @@ SUI_DLL_SHA256 = "475865a8396856802e1bedee528486fbc88d0abc3d9aa35d2cd6bf47dc647b
 SUI_INI_SHA256 = "4225caaafeb3eaefa6f0680de7fd2b5dff9b66583673c0160533299099b9addf"
 POLISH_EXE_SHA256 = "d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6"
 PORTABLE_SOURCE = "cff765d67da3bcd66254a170c711d49001eb1fd7"
-PORTABLE_PATCH = "d5fb027d4caed7deedb4898c5c551a822515fc4d101ba7735302c75e3719d5be"
+PORTABLE_PATCH = "10d7733ed18c46b6eb8a481d1f88cf25f52b3fb87e9e731cf306c83727bfc73e"
 PORTABLE_PATCHES = {PORTABLE_PATCH,
+                    "d5fb027d4caed7deedb4898c5c551a822515fc4d101ba7735302c75e3719d5be",
                     "6f0142a9f3b3929812f0f4346fe7120d0e1e77caf22b95cdf9b3fc9a4a86b774"}
 
 
@@ -118,13 +119,13 @@ def portable_path_config(game):
 
 def install(game_dir, source_dir, data_dir, portable=False):
     if not game_dir or not source_dir or not data_dir:
-        raise ValueError("Select a game folder and a Sui's Fix source folder first.")
+        raise ValueError("Select a game folder and a compatibility source folder first.")
     game, source = Path(game_dir).resolve(), Path(source_dir).resolve()
     executable = game / "Bloodline.exe"
     if not executable.is_file():
         raise ValueError("The selected game folder has no Bloodline.exe.")
     if edition(executable) != "polish_1000000":
-        raise ValueError("Sui's Fix uses build-specific hooks. The executable must match the inspected Polish release.")
+        raise ValueError("These compatibility hooks are build-specific. The executable must match the inspected Polish release.")
     record = record_path(game, data_dir)
     if record.exists():
         raise ValueError("A managed fix record already exists. Remove it through the launcher first.")
@@ -143,10 +144,10 @@ def install(game_dir, source_dir, data_dir, portable=False):
                 or manifest.get("dllSha256") != digest(dll)):
             raise ValueError("The portable build manifest does not match this build.")
     elif digest(dll) != SUI_DLL_SHA256:
-        raise ValueError("The DLL does not match the pinned upstream Sui's Fix build.")
+        raise ValueError("The DLL does not match the verified compatibility build.")
     # Git may convert the text file to CRLF during checkout.
     if digest(ini.replace(b"\r\n", b"\n")) != SUI_INI_SHA256:
-        raise ValueError("Use the original upstream dinput8.ini for installation.")
+        raise ValueError("Use the verified dinput8.ini for installation.")
     metadata = {"version": 1, "game": str(game), "state": "installing",
                 "dllSha256": digest(dll), "iniSha256": digest(ini)}
     contents = [dll, ini]
