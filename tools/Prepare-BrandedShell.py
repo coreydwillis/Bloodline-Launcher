@@ -111,6 +111,39 @@ def main():
                 }
             }
             _gameProc = null;""")
+    # WinForms child bounds are viewport-relative after scrolling. Keep the
+    # layout cursor in content coordinates and translate each placed control.
+    start = form.index("        void LayoutPage(Panel page, string tabId)")
+    end = form.index("        public void ShowPage(string pageId)", start)
+    layout = form[start:end]
+    layout = replace_once(layout, "            int y = Theme.S(16);",
+                          "            int scrollY = page.AutoScrollPosition.Y;\n            int y = Theme.S(16);")
+    layout = replace_once(layout, "sec.Key.SetBounds(pad, y, contentW, Theme.S(24));",
+                          "sec.Key.SetBounds(pad, y + scrollY, contentW, Theme.S(24));")
+    layout = replace_once(layout, "card.Location = new Point(pad, y);",
+                          "card.Location = new Point(pad, y + scrollY);")
+    layout = layout.replace(", y,", ", y + scrollY,")
+    form = form[:start] + layout + form[end:]
+    form = replace_once(form,
+        "                        if (!_tabSections.TryGetValue(pageId, out sections)) continue;\n                        foreach (var sec in sections)",
+        """                        if (!_tabSections.TryGetValue(pageId, out sections)) continue;
+                        Panel scrollPage;
+                        if (_tabPages.TryGetValue(pageId, out scrollPage))
+                        {
+                            scrollPage.AutoScrollPosition = new Point(0, scrollPage.DisplayRectangle.Height);
+                            LayoutPage(scrollPage, pageId);
+                            LayoutPage(scrollPage, pageId);
+                            scrollPage.AutoScrollPosition = Point.Empty;
+                            foreach (var section in sections)
+                            {
+                                if (!section.Key.Visible) continue;
+                                if (Math.Abs(section.Key.Top - Theme.S(16)) > 2)
+                                    problems.Add(pageId + " at " + testSize + ": first section displaced after scrolling");
+                                break;
+                            }
+                            LayoutPage(scrollPage, pageId);
+                        }
+                        foreach (var sec in sections)""")
     (args.output / "LauncherForm.cs").write_text(form, encoding="utf-8")
 
     home = (shell / "HomePanel.cs").read_text(encoding="utf-8-sig")
