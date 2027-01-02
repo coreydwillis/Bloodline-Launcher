@@ -356,6 +356,20 @@ def handle(hook, request, progress=None):
             return error("missing_executable", "Bloodline.exe was not found.")
         warnings = []
         fix_status = fix_manager.status(exe.parent, request.get("dataDir"))
+        if fix_status == "portable":
+            try:
+                _, _, metadata = fix_manager.read_record(exe.parent, request.get("dataDir"))
+                patch_version = metadata.get("patchSha256")
+                if patch_version in fix_manager.PORTABLE_PATCHES and patch_version != fix_manager.PORTABLE_PATCH:
+                    game_process.require_stopped()
+                    source = bundled_portable_source()
+                    if not source:
+                        raise ValueError("The updated compatibility files are unavailable. Reinstall the launcher update.")
+                    fix_manager.upgrade_portable(exe.parent, source, request.get("dataDir"))
+                    fix_status = fix_manager.status(exe.parent, request.get("dataDir"))
+            except (ValueError, OSError, TypeError) as exc:
+                message = str(exc) if isinstance(exc, ValueError) else "Could not update the managed compatibility files."
+                return error("compatibility_upgrade_failed", message)
         if fix_status == "missing" and not ((pref := compatibility_preference(request)) and pref.exists()):
             warnings.append("Compatibility fixes are disabled. Use Compatibility to enable them for the verified edition.")
         elif fix_status == "unverified":

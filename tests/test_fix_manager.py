@@ -95,6 +95,55 @@ class FixManagerTests(unittest.TestCase):
         self.assertEqual(fix_manager.status(self.game, self.data), "portable")
         fix_manager.uninstall(self.game, self.data)
 
+    def test_managed_legacy_portable_proxy_upgrades_and_preserves_configuration(self):
+        self.portable_fixture()
+        ini_path = self.game / "dinput8.ini"
+        ini_path.write_bytes(ini_path.read_bytes() + b"\n; keep user edits\n")
+        path_ini = self.game / "Bloodline.ini"
+        path_bytes = path_ini.read_bytes()
+        record = fix_manager.record_path(self.game, self.data)
+        metadata = json.loads(record.read_text(encoding="utf-8"))
+        metadata["patchSha256"] = "6f0142a9f3b3929812f0f4346fe7120d0e1e77caf22b95cdf9b3fc9a4a86b774"
+        fix_manager.write_record(record, metadata)
+        updated_dll = b"synthetic corrected proxy"
+        (self.source / "dinput8.dll").write_bytes(updated_dll)
+        (self.source / "portable-build.json").write_text(json.dumps({
+            "sourceCommit": fix_manager.PORTABLE_SOURCE,
+            "patchSha256": fix_manager.PORTABLE_PATCH,
+            "dllSha256": fix_manager.digest(updated_dll),
+        }), encoding="utf-8")
+        with patch.object(fix_manager, "SUI_INI_SHA256", fix_manager.digest(self.ini)):
+            self.assertTrue(fix_manager.upgrade_portable(self.game, self.source, self.data))
+        self.assertEqual((self.game / "dinput8.dll").read_bytes(), updated_dll)
+        self.assertEqual(ini_path.read_bytes(), b"[MAIN]\n" + b"".join(
+            name.encode() + b" = " + str(default).encode() + b"\n"
+            for name, _, default in sui_config.SETTINGS.values()) + b"\n; keep user edits\n")
+        self.assertEqual(path_ini.read_bytes(), path_bytes)
+        self.assertEqual(fix_manager.status(self.game, self.data), "portable")
+        self.assertEqual(json.loads(record.read_text(encoding="utf-8"))["patchSha256"], fix_manager.PORTABLE_PATCH)
+
+    def test_launch_plan_upgrades_legacy_portable_proxy_before_launch(self):
+        self.portable_fixture()
+        record = fix_manager.record_path(self.game, self.data)
+        metadata = json.loads(record.read_text(encoding="utf-8"))
+        metadata["patchSha256"] = "6f0142a9f3b3929812f0f4346fe7120d0e1e77caf22b95cdf9b3fc9a4a86b774"
+        fix_manager.write_record(record, metadata)
+        updated_dll = b"synthetic corrected proxy"
+        (self.source / "dinput8.dll").write_bytes(updated_dll)
+        (self.source / "portable-build.json").write_text(json.dumps({
+            "sourceCommit": fix_manager.PORTABLE_SOURCE,
+            "patchSha256": fix_manager.PORTABLE_PATCH,
+            "dllSha256": fix_manager.digest(updated_dll),
+        }), encoding="utf-8")
+        with patch.object(adapter, "bundled_portable_source", return_value=str(self.source)), \
+             patch.object(adapter.game_process, "is_running", return_value=False), \
+             patch.object(fix_manager, "SUI_INI_SHA256", fix_manager.digest(self.ini)):
+            result = adapter.handle("build_launch_plan", {
+                "protocolVersion": 1, "hook": "build_launch_plan", "platform": "windows",
+                "gameDir": str(self.game), "dataDir": str(self.data)})
+        self.assertTrue(result["ok"])
+        self.assertEqual((self.game / "dinput8.dll").read_bytes(), updated_dll)
+
     def test_portable_changed_path_config_is_preserved(self):
         self.portable_fixture()
         path = self.game / "Bloodline.ini"

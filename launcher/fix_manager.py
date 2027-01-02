@@ -265,3 +265,58 @@ def uninstall(game_dir, data_dir):
     metadata["state"] = "removing"
     write_record(record, metadata)
     recover(game_dir, data_dir)
+
+
+def upgrade_portable(game_dir, source_dir, data_dir):
+    """Upgrade a previously managed portable proxy while preserving user config."""
+    game, record, metadata = read_record(game_dir, data_dir)
+    if metadata["state"] != "installed" or metadata.get("version") != 2:
+        raise ValueError("The managed portable fix is not ready to upgrade.")
+    if metadata.get("patchSha256") == PORTABLE_PATCH:
+        return False
+    if metadata.get("patchSha256") not in PORTABLE_PATCHES:
+        raise ValueError("This portable fix version cannot be upgraded automatically.")
+    inspect_files(game, metadata, require_both=True)
+    inspect_portable_ini(game, metadata, require=True)
+    sui_config.load(game)
+
+    source = Path(source_dir)
+    manifest = json.loads((source / "portable-build.json").read_text(encoding="utf-8"))
+    dll = (source / "dinput8.dll").read_bytes()
+    ini = (source / "dinput8.ini").read_bytes()
+    if (not isinstance(manifest, dict) or manifest.get("sourceCommit") != PORTABLE_SOURCE
+            or manifest.get("patchSha256") != PORTABLE_PATCH
+            or manifest.get("dllSha256") != digest(dll)
+            or digest(ini.replace(b"\r\n", b"\n")) != SUI_INI_SHA256):
+        raise ValueError("The bundled portable upgrade does not match this launcher.")
+
+    target = game / "dinput8.dll"
+    old_dll = target.read_bytes()
+    fd, temporary = tempfile.mkstemp(prefix=".bloodline-upgrade-", dir=game)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(dll)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+        try:
+            if digest(target.read_bytes()) != digest(dll):
+                raise ValueError("The upgraded proxy failed verification.")
+            updated = dict(metadata, dllSha256=digest(dll), patchSha256=PORTABLE_PATCH)
+            write_record(record, updated)
+        except (OSError, ValueError):
+            rollback_fd, rollback = tempfile.mkstemp(prefix=".bloodline-rollback-", dir=game)
+            try:
+                with os.fdopen(rollback_fd, "wb") as stream:
+                    stream.write(old_dll)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(rollback, target)
+            finally:
+                if os.path.exists(rollback):
+                    os.unlink(rollback)
+            raise
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+    return True
