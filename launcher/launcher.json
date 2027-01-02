@@ -7,7 +7,7 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.17",
+    "version": "0.1.0-beta.18",
     "repository": "coreydwillis/Bloodline-Launcher",
     "license": "UNLICENSED",
     "links": {
@@ -630,34 +630,148 @@
               "subtitleKey": "control.required_path_fix.subtitle"
             },
             {
+              "id": "create_parent_folders",
+              "type": "toggle",
+              "titleKey": "control.create_parent_folders.title",
+              "subtitleKey": "control.create_parent_folders.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.fix_paths",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  {
+                    "setting": "compat_enabled",
+                    "equals": true
+                  },
+                  {
+                    "setting": "apply_all_fixes",
+                    "equals": false
+                  }
+                ]
+              }
+            },
+            {
               "id": "safe_exit_fix",
-              "type": "info_row",
+              "type": "toggle",
               "titleKey": "control.safe_exit_fix.title",
-              "subtitleKey": "control.safe_exit_fix.subtitle"
+              "subtitleKey": "control.safe_exit_fix.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.safe_exit",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  {
+                    "setting": "compat_enabled",
+                    "equals": true
+                  },
+                  {
+                    "setting": "apply_all_fixes",
+                    "equals": false
+                  }
+                ]
+              }
             },
             {
               "id": "camera_guard_fix",
-              "type": "info_row",
+              "type": "toggle",
               "titleKey": "control.camera_guard_fix.title",
-              "subtitleKey": "control.camera_guard_fix.subtitle"
+              "subtitleKey": "control.camera_guard_fix.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.camera_guard",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  {
+                    "setting": "compat_enabled",
+                    "equals": true
+                  },
+                  {
+                    "setting": "apply_all_fixes",
+                    "equals": false
+                  }
+                ]
+              }
             },
             {
               "id": "window_creation_fix",
-              "type": "info_row",
+              "type": "toggle",
               "titleKey": "control.window_creation_fix.title",
-              "subtitleKey": "control.window_creation_fix.subtitle"
+              "subtitleKey": "control.window_creation_fix.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.window_fix",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  {
+                    "setting": "compat_enabled",
+                    "equals": true
+                  },
+                  {
+                    "setting": "apply_all_fixes",
+                    "equals": false
+                  }
+                ]
+              }
             },
             {
               "id": "aspect_fix",
-              "type": "info_row",
+              "type": "toggle",
               "titleKey": "control.aspect_fix.title",
-              "subtitleKey": "control.aspect_fix.subtitle"
+              "subtitleKey": "control.aspect_fix.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.aspect_fix",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  {
+                    "setting": "compat_enabled",
+                    "equals": true
+                  },
+                  {
+                    "setting": "apply_all_fixes",
+                    "equals": false
+                  }
+                ]
+              }
             },
             {
               "id": "gamma_fix",
-              "type": "info_row",
+              "type": "toggle",
               "titleKey": "control.gamma_fix.title",
-              "subtitleKey": "control.gamma_fix.subtitle"
+              "subtitleKey": "control.gamma_fix.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.gamma_fix",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  {
+                    "setting": "compat_enabled",
+                    "equals": true
+                  },
+                  {
+                    "setting": "apply_all_fixes",
+                    "equals": false
+                  }
+                ]
+              }
             },
             {
               "id": "suppress_resolution",

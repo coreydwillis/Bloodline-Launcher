@@ -15,7 +15,14 @@ SETTINGS = {
     "sui.cache": ("CacheResourceLoading", "bool", 1),
     "sui.gamma": ("Gamma", "float", 1.0),
     "sui.sensitivity": ("MouseSensitivity", "float", 1.0),
+    "sui.safe_exit": ("BloodlineSafeExit", "bool", 1),
+    "sui.camera_guard": ("BloodlineCameraGuard", "bool", 1),
+    "sui.window_fix": ("BloodlineWindowFix", "bool", 1),
+    "sui.aspect_fix": ("BloodlineAspectFix", "bool", 1),
+    "sui.gamma_fix": ("BloodlineGammaFix", "bool", 1),
 }
+
+PORTABLE_OPTIONS = {"sui.safe_exit", "sui.camera_guard", "sui.window_fix", "sui.aspect_fix", "sui.gamma_fix"}
 
 
 def load(game_dir):
@@ -38,6 +45,9 @@ def load(game_dir):
     for key, (name, kind, default) in SETTINGS.items():
         pattern = rb"(?im)^[ \t]*" + name.encode() + rb"[ \t]*=[ \t]*([^;\r\n]*?)[ \t]*(?:;[^\r\n]*)?\r?$"
         matches = list(re.finditer(pattern, body))
+        if not matches and key in PORTABLE_OPTIONS:
+            values[key] = bool(default)
+            continue
         if len(matches) != 1:
             raise ValueError("Configuration does not match the expected compatibility settings.")
         m = matches[0]
@@ -105,9 +115,20 @@ def update_many(game_dir, data_dir, changes):
     encoded = {key: encode_value(key, value) for key, value in changes.items()}
     ini, original, _, spans = load(game_dir)
     changed = original
-    for key in sorted(encoded, key=lambda k: spans[k][0], reverse=True):
+    missing = {key: value for key, value in encoded.items() if key not in spans}
+    for key in sorted((key for key in encoded if key in spans), key=lambda k: spans[k][0], reverse=True):
         start, end = spans[key]
         changed = changed[:start] + encoded[key] + changed[end:]
+    if missing:
+        section = re.search(rb"(?im)^\[MAIN\][^\r\n]*\r?\n(?P<body>.*?)(?=^\[|\Z)", changed, re.S)
+        if not section or not set(missing) <= PORTABLE_OPTIONS:
+            raise ValueError("Cannot add compatibility settings to this configuration.")
+        end = section.end("body")
+        newline = b"\r\n" if b"\r\n" in changed else b"\n"
+        lines = b"" if changed[:end].endswith(b"\n") else newline
+        for key, value in missing.items():
+            lines += SETTINGS[key][0].encode("ascii") + b" = " + value + newline
+        changed = changed[:end] + lines + changed[end:]
     if changed == original:
         return
     backup_dir = Path(data_dir) / "sui-config-backups"

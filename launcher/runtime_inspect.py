@@ -140,6 +140,9 @@ def inspect_sui_config(game_dir):
         for key, (name, kind, _default) in sui_config.SETTINGS.items():
             pattern = rb"(?im)^[ \t]*" + name.encode() + rb"[ \t]*=[ \t]*([^;\r\n]*?)[ \t]*(?:;[^\r\n]*)?\r?$"
             matches = list(re.finditer(pattern, body))
+            if not matches and key in sui_config.PORTABLE_OPTIONS:
+                values[key] = bool(_default)
+                continue
             if len(matches) != 1:
                 return {"present": True, "valid": False, "dllPresent": dll_present}
             raw = matches[0].group(1).strip()

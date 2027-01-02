@@ -1,8 +1,33 @@
 diff --git a/dinput8/FixPaths.cpp b/dinput8/FixPaths.cpp
-index 7a8869d..8225523 100644
 --- a/dinput8/FixPaths.cpp
 +++ b/dinput8/FixPaths.cpp
-@@ -95,9 +95,11 @@ extern "C" unsigned char __cdecl BlInitPaths_Fixed(void * /*hUnused — never re
+@@ -5,6 +5,8 @@
+ // Internals
+ // ============================================================================
+ namespace {
++
++    bool g_createParentFolders = true;
+ 
+     constexpr uintptr_t BL_PREFERRED_BASE = 0x400000;
+     constexpr uintptr_t VA_INITPATHS     = 0x5E9D7D;   // CTEGameParam::initPaths (hook target)
+@@ -69,7 +71,7 @@
+ // ============================================================================
+ // FixPaths::Install
+ // ============================================================================
+-bool FixPaths::Install()
++bool FixPaths::Install(bool createParents)
+ {
+     if ((uintptr_t)GetModuleHandleA(nullptr) != BL_PREFERRED_BASE)
+         return false;               // image relocated; absolute VA invalid
+@@ -77,6 +79,7 @@
+     // 8 bytes so the patch ends on an instruction boundary (5 would
+     // split "B8 A0 19 00 00" at 0x5E9D80). BlInitPaths_Fixed fully
+     // reimplements the original, so no trampoline is needed.
++    g_createParentFolders = createParents;
+     Hook(VA_INITPATHS, (void *)&BlInitPaths_Fixed, HOOK_OVERRIDE_LEN);
+     return true;
+ }
+@@ -95,9 +98,11 @@
      OFSTRUCT ofs;
      size_t   n;
  
@@ -16,7 +41,7 @@ index 7a8869d..8225523 100644
      lstrcatA(windirIni, "\\Bloodline.ini");
  
      // ---- current working directory, trailing '\' stripped ----
-@@ -122,9 +124,9 @@ extern "C" unsigned char __cdecl BlInitPaths_Fixed(void * /*hUnused — never re
+@@ -122,9 +127,9 @@
  
      // ---- read PATHS (relative ini name resolves against %windir%) ----
      GetPrivateProfileStringA(L(STR_PATHS), L(STR_WORKDIR_KEY), L(STR_NENI),
@@ -28,14 +53,34 @@ index 7a8869d..8225523 100644
  
      n = strlen(workDir);
      if (n > 0 && workDir[n - 1] == '\\') workDir[n - 1] = '\0';
-@@ -188,4 +190,4 @@ extern "C" unsigned char __cdecl BlInitPaths_Fixed(void * /*hUnused — never re
+@@ -152,7 +157,7 @@
+ 
+     // ---- mkdir -p over WORK_DIR — THE FIX ----
+     const size_t wdLen = strlen(gp->m_workDir);
+-    for (size_t i = 1; i < wdLen; ++i)
++    for (size_t i = 1; g_createParentFolders && i < wdLen; ++i)
+     {
+         if (gp->m_workDir[i] == '\\')
+         {
+@@ -188,4 +193,4 @@
          lstrcatA(gp->m_workDirCopy, "\\");
      }
      return 1;
 -}
 \ No newline at end of file
 +}
-
+diff --git a/dinput8/FixPaths.h b/dinput8/FixPaths.h
+--- a/dinput8/FixPaths.h
++++ b/dinput8/FixPaths.h
+@@ -37,7 +37,7 @@
+     // Detour initPaths to BlInitPaths_Fixed. Returns false and patches
+     // nothing unless the exe is loaded at its preferred base 0x400000
+     // (2005 build without /DYNAMICBASE), where the absolute VA is valid.
+-    static bool Install();
++    static bool Install(bool createParents = true);
+ 
+     FixPaths() = delete;   // static-only: no state, no instances
+ };
 diff --git a/dinput8/dinput8.cpp b/dinput8/dinput8.cpp
 --- a/dinput8/dinput8.cpp
 +++ b/dinput8/dinput8.cpp
@@ -46,9 +91,30 @@ diff --git a/dinput8/dinput8.cpp b/dinput8/dinput8.cpp
  #include <detours.h>
  #include "FixPaths.h"
  #include "FixMouse.h"
-@@ -90,11 +92,12 @@
- 		if (configReader.ReadBoolean("MAIN", "TryFixGarbageFolderCreation", false))
- 			FixPaths::Install();
+@@ -79,22 +81,27 @@
+ 		baseModule = GetModuleHandle(NULL);
+ 		UnprotectModule(baseModule);
+ 
+-		float aspectRatio = bWidth * 1.0f / bHeight;
+-		*(float*)((DWORD)baseModule + 0xF78C) = aspectRatio;
+-		*(float*)((DWORD)baseModule + 0x11F76) = aspectRatio;
++		if (configReader.ReadBoolean("MAIN", "BloodlineAspectFix", true))
++		{
++			float aspectRatio = bWidth * 1.0f / bHeight;
++			*(float*)((DWORD)baseModule + 0xF78C) = aspectRatio;
++			*(float*)((DWORD)baseModule + 0x11F76) = aspectRatio;
++		}
+ 
+ 		//Window Create Fix
+ 		DetourTransactionBegin();
+ 		DetourUpdateThread(GetCurrentThread());
+-		DetourAttach(&(PVOID&)TrueWindowFromPoint, DetourWindowFromPoint);
+-		if (configReader.ReadBoolean("MAIN", "TryFixGarbageFolderCreation", false))
+-			FixPaths::Install();
++		if (configReader.ReadBoolean("MAIN", "BloodlineWindowFix", true))
++			DetourAttach(&(PVOID&)TrueWindowFromPoint, DetourWindowFromPoint);
++		// The portable path router is always needed. Parent creation is optional.
++		FixPaths::Install(configReader.ReadBoolean("MAIN", "TryFixGarbageFolderCreation", true));
  		const bool allowAltTab = configReader.ReadBoolean("MAIN", "AllowAltTab", false);
 -		if (configReader.ReadBoolean("MAIN", "FixCameraRotationSpeed", false) || allowAltTab)
 +		const bool fixMouse = configReader.ReadBoolean("MAIN", "FixCameraRotationSpeed", false);
@@ -61,12 +127,18 @@ diff --git a/dinput8/dinput8.cpp b/dinput8/dinput8.cpp
  		}
  		if (allowAltTab)
  			FixAltTab::Install();
-@@ -108,6 +111,8 @@
+@@ -106,8 +113,13 @@
+ 		if (configReader.ReadBoolean("MAIN", "SuppressChangeDisplaySettings", false))
+ 			DetourAttach(&(PVOID&)TrueChangeDisplaySettings, DetourChangeDisplaySettings);
  		const float gammaValue = configReader.ReadFloat("MAIN", "Gamma", 1.0f);
- 		FixGamma::Install(gammaValue > 0.0f ? gammaValue : 1.0f);
+-		FixGamma::Install(gammaValue > 0.0f ? gammaValue : 1.0f);
++		if (configReader.ReadBoolean("MAIN", "BloodlineGammaFix", true))
++			FixGamma::Install(gammaValue > 0.0f ? gammaValue : 1.0f);
  		DetourTransactionCommit();
-+		InstallBloodlineStartupGuard();
-+		InstallBloodlineSafeExit();
++		if (configReader.ReadBoolean("MAIN", "BloodlineCameraGuard", true))
++			InstallBloodlineStartupGuard();
++		if (configReader.ReadBoolean("MAIN", "BloodlineSafeExit", true))
++			InstallBloodlineSafeExit();
  
  		//LoadLibary
  		if (SuiString_EndsWith(loadAdditionalDLLName, ".dll"))

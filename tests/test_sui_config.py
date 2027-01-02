@@ -34,6 +34,18 @@ class SuiConfigTests(unittest.TestCase):
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_bytes(), self.original)
 
+    def test_new_portable_options_default_on_and_are_added_to_main(self):
+        original = (Path(__file__).resolve().parents[1] / "integrations/sui/Release/dinput8.ini").read_bytes()
+        self.ini.write_bytes(original + b"\r\n[OTHER]\r\nBloodlineSafeExit=0\r\n")
+        values = sui_config.load(self.game)[2]
+        self.assertTrue(all(values[key] for key in sui_config.PORTABLE_OPTIONS))
+        sui_config.update_many(self.game, self.data, {key: False for key in sui_config.PORTABLE_OPTIONS})
+        values = sui_config.load(self.game)[2]
+        self.assertTrue(all(not values[key] for key in sui_config.PORTABLE_OPTIONS))
+        self.assertTrue(self.ini.read_bytes().endswith(b"[OTHER]\r\nBloodlineSafeExit=0\r\n"))
+        sui_config.update(self.game, self.data, "sui.safe_exit", True)
+        self.assertTrue(sui_config.load(self.game)[2]["sui.safe_exit"])
+
     def test_rejects_invalid_and_unrecognized(self):
         for key, value in [("sui.gamma", -1), ("sui.alt_tab", 1), ("unknown", True)]:
             with self.assertRaises(ValueError):

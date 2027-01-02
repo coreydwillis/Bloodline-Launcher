@@ -103,7 +103,12 @@ def compatibility_preference(request):
 
 OPTIONAL_COMPATIBILITY_FIXES = (
     "sui.suppress_resolution", "sui.fix_mouse", "sui.alt_tab", "sui.cache",
-)
+) + ("sui.fix_paths",) + tuple(sorted(sui_config.PORTABLE_OPTIONS))
+
+
+def available_fixes(status):
+    return tuple(key for key in OPTIONAL_COMPATIBILITY_FIXES
+                 if status != "pinned" or key not in sui_config.PORTABLE_OPTIONS | {"sui.fix_paths"})
 
 
 def compatibility_mode_path(request):
@@ -128,7 +133,7 @@ def apply_all_fixes(request):
     if status in ("pinned", "portable"):
         try:
             _, _, values, _ = sui_config.load(game)
-            return all(values[key] for key in OPTIONAL_COMPATIBILITY_FIXES)
+            return all(values[key] for key in available_fixes(status))
         except (ValueError, OSError, TypeError):
             return False
     return True
@@ -164,12 +169,10 @@ def activate_compatibility(request):
         fix_manager.install(game, bundled_portable_source(), data, portable=True)
     require_verified_sui(request)
     if saved:
-        if fix_manager.status(game, data) == "portable":
-            saved["sui.fix_paths"] = True
         sui_config.update_many(game, data, saved)
     if apply_all_fixes(request):
         sui_config.update_many(game, data,
-                               {key: True for key in OPTIONAL_COMPATIBILITY_FIXES}
+                               {key: True for key in available_fixes(fix_manager.status(game, data))}
                                | {"sui.fix_paths": True})
     if preference:
         preference.unlink(missing_ok=True)
@@ -244,6 +247,9 @@ def handle(hook, request, progress=None):
                 for key in OPTIONAL_COMPATIBILITY_FIXES:
                     if key in keys:
                         values[key] = False
+            elif fix_manager.status(request.get("gameDir"), request.get("dataDir")) == "pinned":
+                for key in sui_config.PORTABLE_OPTIONS.intersection(keys):
+                    values[key] = False
         if "sui.apply_all" in keys:
             values["sui.apply_all"] = apply_all_fixes(request)
         if "sui.display_size" in keys:
@@ -290,7 +296,7 @@ def handle(hook, request, progress=None):
                         activate_compatibility(request)
                     require_verified_sui(request)
                     sui_config.update_many(request.get("gameDir"), request.get("dataDir"),
-                                           {key: True for key in OPTIONAL_COMPATIBILITY_FIXES}
+                                           {key: True for key in available_fixes(fix_manager.status(request.get("gameDir"), request.get("dataDir")))}
                                            | {"sui.fix_paths": True})
                 save_apply_all_fixes(request, value)
                 return response({"applied": True, "needsRestart": value, "refreshSettings": True})
@@ -303,6 +309,8 @@ def handle(hook, request, progress=None):
                 if supported and enabled and status == "missing":
                     activate_compatibility(request)
             require_verified_sui(request)
+            if key in sui_config.PORTABLE_OPTIONS | {"sui.fix_paths"} and fix_manager.status(request.get("gameDir"), request.get("dataDir")) != "portable":
+                raise ValueError("This option requires the bundled compatibility layer.")
             if key in OPTIONAL_COMPATIBILITY_FIXES and apply_all_fixes(request):
                 raise ValueError("Turn off Apply all bundled fixes before changing individual fixes.")
             if key == "sui.display_size":
@@ -314,9 +322,6 @@ def handle(hook, request, progress=None):
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not 10 <= value <= 1000:
                     raise ValueError("Mouse sensitivity must be between 10% and 1000%.")
                 key, value = "sui.sensitivity", value / 100
-            if (payload.get("settingKey") == "sui.fix_paths" and payload.get("value") is False
-                    and fix_manager.status(request.get("gameDir"), request.get("dataDir")) == "portable"):
-                raise ValueError("The portable fix requires folder creation fixes to remain enabled.")
             sui_config.update(request.get("gameDir"), request.get("dataDir"),
                               key, value)
         except (ValueError, OSError, TypeError) as exc:
@@ -448,9 +453,7 @@ def handle(hook, request, progress=None):
         if fix_status in ("pinned", "portable") and apply_all_fixes(request):
             try:
                 _, _, values, _ = sui_config.load(exe.parent)
-                wanted = {key: True for key in OPTIONAL_COMPATIBILITY_FIXES}
-                if fix_status == "portable":
-                    wanted["sui.fix_paths"] = True
+                wanted = {key: True for key in available_fixes(fix_status)}
                 if any(values[key] != value for key, value in wanted.items()):
                     game_process.require_stopped()
                     sui_config.update_many(exe.parent, request.get("dataDir"), wanted)
@@ -471,8 +474,6 @@ def handle(hook, request, progress=None):
         if fix_status == "portable":
             try:
                 _, _, settings, _ = sui_config.load(exe.parent)
-                if not settings["sui.fix_paths"]:
-                    warnings.append("The portable fix requires folder creation fixes. Enable them in Compatibility.")
             except (ValueError, OSError):
                 warnings.append("The portable fix configuration could not be read.")
         return response({"executable": str(exe.resolve()), "args": [],

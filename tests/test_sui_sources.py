@@ -16,7 +16,7 @@ class SuiSourceTests(unittest.TestCase):
     def test_portable_exit_guard_is_narrowly_bound_to_verified_close_callback(self):
         patch = (ROOT / "tools/portable-sui.patch").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(hashlib.sha256(patch).hexdigest(),
-                         "8fe49e627478f77e1adad1bb9495f9ef36a811df22868c9e939226abe7f7d878")
+                         "0e534cdf24508c62605fb2435f098b9530b52fca76cafbfcf2bd6fee46e4deab")
         self.assertIn(b"0x005F1954", patch)
         self.assertIn(b"0x12174", patch)
         self.assertIn(b"ExitProcess(0)", patch)

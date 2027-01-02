@@ -239,6 +239,22 @@ class FixManagerTests(unittest.TestCase):
             self.assertFalse(read()["sui.cache"])
             self.assertFalse(read()["sui.apply_all"])
 
+    def test_portable_hook_options_persist_and_apply_all_restores_them(self):
+        self.portable_fixture()
+        base = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
+        def change(key, value):
+            return adapter.handle("on_setting_changed", dict(base, hook="on_setting_changed",
+                payload={"settingKey": key, "value": value}))
+        with patch.object(adapter.game_process, "is_running", return_value=False):
+            self.assertTrue(change("sui.apply_all", False)["ok"])
+            for key in sui_config.PORTABLE_OPTIONS:
+                self.assertTrue(change(key, False)["ok"])
+            values = sui_config.load(self.game)[2]
+            self.assertTrue(all(not values[key] for key in sui_config.PORTABLE_OPTIONS))
+            self.assertTrue(change("sui.apply_all", True)["ok"])
+            values = sui_config.load(self.game)[2]
+            self.assertTrue(all(values[key] for key in sui_config.PORTABLE_OPTIONS))
+
     def test_existing_individual_settings_default_to_manual_mode(self):
         self.portable_fixture()
         sui_config.update(self.game, self.data, "sui.fix_mouse", False)
@@ -269,19 +285,19 @@ class FixManagerTests(unittest.TestCase):
             self.portable_fixture()
         self.assertEqual(path.read_bytes(), b"existing")
 
-    def test_portable_requires_path_fix(self):
+    def test_portable_folder_creation_is_optional_with_path_routing_preserved(self):
         self.portable_fixture()
         request = {"protocolVersion": 1, "hook": "on_setting_changed",
                    "gameDir": str(self.game), "dataDir": str(self.data),
                    "payload": {"settingKey": "sui.fix_paths", "value": False}}
-        result = adapter.handle("on_setting_changed", request)
-        self.assertFalse(result["ok"])
-        self.assertTrue(sui_config.load(self.game)[2]["sui.fix_paths"])
         adapter.save_apply_all_fixes(request, False)
-        sui_config.update(self.game, self.data, "sui.fix_paths", False)
+        result = adapter.handle("on_setting_changed", request)
+        self.assertTrue(result["ok"])
+        self.assertFalse(sui_config.load(self.game)[2]["sui.fix_paths"])
+        self.assertTrue((self.game / "Bloodline.ini").is_file())
         request.update(hook="build_launch_plan", platform="windows")
         result = adapter.handle("build_launch_plan", request)
-        self.assertTrue(result["result"]["preflightWarnings"])
+        self.assertFalse(result["result"]["preflightWarnings"])
 
     def test_crlf_checkout_is_accepted(self):
         (self.source / "dinput8.ini").write_bytes(self.ini.replace(b"\n", b"\r\n"))
