@@ -2,6 +2,8 @@
 
 The Language page can preview, install and restore the text files from the supplied English subtitles folder. Select the installed game and the supplied `English subtitles` directory or its `Czech` subdirectory. Preview checks the source fingerprint and verifies that every destination already exists. Install backs up original bytes before replacing files.
 
+The text set includes the menu resources such as `menu100.txt`, `menu120.txt`, and `menu130.txt`, so the overlay translates menu labels as well as item descriptions and dialogue subtitles. It does not install the separate texture, map, music, or English-dubbing folders. The local Polish-executable install accepted all 185 files, showed the English main menu after installation, and passed a second preview with zero remaining changes. Originals are journaled for restore.
+
 The overlay targets the Polish release for which the translation author reported playtesting. Czech and Russian compatibility is unverified. The launcher checks the source fingerprint and the inspected Polish executable before applying the overlay. Use a disposable Polish installation for initial testing and close the game before changes.
 
 ## Evidence

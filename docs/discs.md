@@ -12,6 +12,14 @@ Observed in the provided workspace. Names are local labels, not verified edition
 
 Each set also has a ZIP in the workspace. The English-patched folder label does not establish the actual installed language or provenance. The fixes readme describes Polish playtesting, unknown Czech/Russian compatibility, and AI-generated dubbing. Exclude the dubbing directory entirely. Original-language voice playback remains the default.
 
+## Russian disc layout
+
+The local read-only MDF inventory recognizes `BLOODLN_1` and `BLOODLN_2`. Disc 1 has 1,597 files and includes `DATA1.CAB` (3,297,702 bytes), `DATA2.CAB` (216,827,904 bytes), `INTRO.WMV`, and a `CATALOG/VIDEO` tree (361,617,114 bytes across 1,422 files). Disc 2 has 20 files and carries `DATA3.CAB` (453,435,824 bytes), graphics-driver installers (56,739,592 bytes total), plus repeated DirectX and Windows Media setup files.
+
+This is a split InstallShield-style layout rather than the Polish ISO's single MSI and `DATA1.CAB` (645,676,290 bytes). The cabinet split and sizable catalog/video and driver payload explain why this Russian media set spans two CDs. The inventory does not establish which files are essential game payload or whether the larger set is mainly a localization difference. Comparing the contents inside `DATA2.CAB` and `DATA3.CAB` is still needed before making that claim.
+
+The English-labelled BIN/CUE has the same ISO volume ID as the Polish image. `BLOODLIN.MSI`, `DATA1.CAB`, and `SETUP.EXE` match the Polish copies by SHA-256. Its local `4EnglishText.txt` instructs replacing the installed `Czech` folder and says the menu may need another launch before English appears. Treat it as a Polish installer with an English text patch, rather than evidence of a separate English retail payload.
+
 ## Read-only inspection results
 
 The inventory tool successfully read the Czech, Polish and English-labelled images. The Czech ISO has volume ID `BLOODLINECZ` and three root entries, including a large SETUP.EXE. The Polish ISO and English-labelled BIN both have volume ID `bloodline` and 21 entries including directories. Both list BLOODLIN.MSI, DATA1.CAB, SETUP.EXE and DirectX 9 setup files with matching reported sizes.
