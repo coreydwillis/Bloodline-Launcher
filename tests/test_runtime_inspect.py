@@ -76,7 +76,7 @@ class RuntimeInspectTests(unittest.TestCase):
         # Missing files
         rep = runtime_inspect.inspect(self.game)
         self.assertEqual(rep["pathConfig"], {"present": False})
-        self.assertEqual(rep["suiConfig"], {"present": False})
+        self.assertEqual(rep["suiConfig"], {"present": False, "dllPresent": False})
 
         # Matching Bloodline.ini
         (self.game / "Bloodline.ini").write_text(
@@ -99,6 +99,30 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertEqual(rep["pathConfig"]["WORK_DIR"], "mismatch")
         self.assertEqual(rep["pathConfig"]["RUN_DIR"], "matches_game_dir")
         self.assertNotIn(str(self.root), json.dumps(rep))
+
+        # Missing RUN_DIR marks pathConfig invalid while preserving per-key status
+        (self.game / "Bloodline.ini").write_text(
+            f"[PATHS]\r\nWORK_DIR={self.game}\r\n",
+            encoding="ascii",
+        )
+        rep = runtime_inspect.inspect(self.game)
+        self.assertFalse(rep["pathConfig"]["valid"])
+        self.assertEqual(rep["pathConfig"]["RUN_DIR"], "missing")
+
+        # Valid dinput8.ini still parses when dinput8.dll is absent
+        (self.game / "dinput8.ini").write_text(
+            "[MAIN]\r\n"
+            "Width=1920\r\nHeight=1080\r\n"
+            "SuppressChangeDisplaySettings=1\r\nTryFixGarbageFolderCreation=1\r\n"
+            "FixCameraRotationSpeed=1\r\nAllowAltTab=1\r\nCacheResourceLoading=1\r\n"
+            "Gamma=1\r\nMouseSensitivity=1\r\n",
+            encoding="ascii",
+        )
+        rep = runtime_inspect.inspect(self.game)
+        self.assertTrue(rep["suiConfig"]["present"])
+        self.assertTrue(rep["suiConfig"]["valid"])
+        self.assertFalse(rep["suiConfig"]["dllPresent"])
+        self.assertEqual(rep["suiConfig"]["settings"]["sui.width"], 1920)
 
 
 if __name__ == "__main__":

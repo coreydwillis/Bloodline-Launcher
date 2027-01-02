@@ -108,6 +108,7 @@ def inspect_path_config(game_dir):
         m = re.search(r"(?im)^[ \t]*" + key + r"[ \t]*=[ \t]*([^\r\n]*?)\r?$", body)
         if not m:
             info[key] = "missing"
+            info["valid"] = False
         else:
             val = m.group(1).strip().rstrip("\\/").casefold()
             info[key] = "matches_game_dir" if val == resolved_root else "mismatch"
@@ -115,16 +116,39 @@ def inspect_path_config(game_dir):
 
 
 def inspect_sui_config(game_dir):
-    """Inspect dinput8.ini keys without exposing local paths."""
+    """Inspect dinput8.ini keys independently of dinput8.dll without exposing local paths."""
     root = Path(game_dir)
     ini = root / "dinput8.ini"
+    dll = root / "dinput8.dll"
+    dll_present = dll.is_file() and not save_backup.linked(dll)
     if not ini.is_file() or save_backup.linked(ini):
-        return {"present": False}
+        return {"present": False, "dllPresent": dll_present}
     try:
-        _, _, values, _ = sui_config.load(root)
-        return {"present": True, "valid": True, "settings": values}
+        data = ini.read_bytes()
+        if len(data) > 65536:
+            return {"present": True, "valid": False, "dllPresent": dll_present}
+        section = re.search(rb"(?im)^\[MAIN\][^\r\n]*\r?\n(?P<body>.*?)(?=^\[|\Z)", data, re.S)
+        if not section:
+            return {"present": True, "valid": False, "dllPresent": dll_present}
+        body = section.group("body")
+        values = {}
+        for key, (name, kind, _default) in sui_config.SETTINGS.items():
+            pattern = rb"(?im)^[ \t]*" + name.encode() + rb"[ \t]*=[ \t]*([^;\r\n]*?)[ \t]*(?:;[^\r\n]*)?\r?$"
+            matches = list(re.finditer(pattern, body))
+            if len(matches) != 1:
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            raw = matches[0].group(1).strip()
+            value = int(raw) if kind in ("bool", "int") else float(raw)
+            if kind == "bool" and value not in (0, 1):
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            if kind == "int" and not 320 <= value <= 16384:
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            if kind == "float" and not (0 < value <= 10):
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            values[key] = bool(value) if kind == "bool" else value
+        return {"present": True, "valid": True, "dllPresent": dll_present, "settings": values}
     except (ValueError, OSError, TypeError):
-        return {"present": True, "valid": False}
+        return {"present": True, "valid": False, "dllPresent": dll_present}
 
 
 def inspect(game_dir):
