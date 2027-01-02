@@ -7,10 +7,11 @@ import struct
 import tempfile
 
 if __package__:
-    from . import fix_manager, save_backup
+    from . import fix_manager, save_backup, sui_config
 else:
     import fix_manager
     import save_backup
+    import sui_config
 
 
 def imports(path):
@@ -84,6 +85,72 @@ def missing_x86_vc_runtime(game_dir, windows_dir=None):
             and not (root / name).is_file() and not (system / name).is_file()]
 
 
+def inspect_path_config(game_dir):
+    """Inspect game-local Bloodline.ini without exposing raw local paths."""
+    root = Path(game_dir)
+    ini = root / "Bloodline.ini"
+    if not ini.is_file() or save_backup.linked(ini):
+        return {"present": False}
+    try:
+        raw = ini.read_bytes()
+        if len(raw) > 65536:
+            return {"present": True, "valid": False, "reason": "oversized"}
+        text = raw.decode("mbcs" if os.name == "nt" else "latin-1", errors="replace")
+    except OSError:
+        return {"present": True, "valid": False, "reason": "unreadable"}
+    section = re.search(r"(?im)^\[PATHS\][^\r\n]*\r?\n(?P<body>.*?)(?=^\[|\Z)", text, re.S)
+    if not section:
+        return {"present": True, "valid": False, "reason": "missing_paths_section"}
+    body = section.group("body")
+    resolved_root = str(root.resolve()).rstrip("\\/").casefold()
+    info = {"present": True, "valid": True}
+    for key in ("WORK_DIR", "RUN_DIR"):
+        m = re.search(r"(?im)^[ \t]*" + key + r"[ \t]*=[ \t]*([^\r\n]*?)\r?$", body)
+        if not m:
+            info[key] = "missing"
+            info["valid"] = False
+        else:
+            val = m.group(1).strip().rstrip("\\/").casefold()
+            info[key] = "matches_game_dir" if val == resolved_root else "mismatch"
+    return info
+
+
+def inspect_sui_config(game_dir):
+    """Inspect dinput8.ini keys independently of dinput8.dll without exposing local paths."""
+    root = Path(game_dir)
+    ini = root / "dinput8.ini"
+    dll = root / "dinput8.dll"
+    dll_present = dll.is_file() and not save_backup.linked(dll)
+    if not ini.is_file() or save_backup.linked(ini):
+        return {"present": False, "dllPresent": dll_present}
+    try:
+        data = ini.read_bytes()
+        if len(data) > 65536:
+            return {"present": True, "valid": False, "dllPresent": dll_present}
+        section = re.search(rb"(?im)^\[MAIN\][^\r\n]*\r?\n(?P<body>.*?)(?=^\[|\Z)", data, re.S)
+        if not section:
+            return {"present": True, "valid": False, "dllPresent": dll_present}
+        body = section.group("body")
+        values = {}
+        for key, (name, kind, _default) in sui_config.SETTINGS.items():
+            pattern = rb"(?im)^[ \t]*" + name.encode() + rb"[ \t]*=[ \t]*([^;\r\n]*?)[ \t]*(?:;[^\r\n]*)?\r?$"
+            matches = list(re.finditer(pattern, body))
+            if len(matches) != 1:
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            raw = matches[0].group(1).strip()
+            value = int(raw) if kind in ("bool", "int") else float(raw)
+            if kind == "bool" and value not in (0, 1):
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            if kind == "int" and not 320 <= value <= 16384:
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            if kind == "float" and not (0 < value <= 10):
+                return {"present": True, "valid": False, "dllPresent": dll_present}
+            values[key] = bool(value) if kind == "bool" else value
+        return {"present": True, "valid": True, "dllPresent": dll_present, "settings": values}
+    except (ValueError, OSError, TypeError):
+        return {"present": True, "valid": False, "dllPresent": dll_present}
+
+
 def inspect(game_dir):
     root = save_backup.game_root(game_dir)
     windows = Path(os.environ.get("SystemRoot", r"C:\Windows"))
@@ -114,7 +181,10 @@ def inspect(game_dir):
             files[name] = {"present": True, "inspection": "unavailable"}
     return {"version": 1, "edition": fix_manager.edition(root / "Bloodline.exe"),
             "exeSha256": save_backup.file_hash(root / "Bloodline.exe"),
-            "files": files, "visualCppX86Missing": missing_x86_vc_runtime(root), "gameData": {
+            "files": files, "visualCppX86Missing": missing_x86_vc_runtime(root),
+            "pathConfig": inspect_path_config(root),
+            "suiConfig": inspect_sui_config(root),
+            "gameData": {
                 name: (root / name).exists() for name in ("Save", "Default.cfe", "system.cfg")
             }, "limitations": "Static imports only. Runtime DLL loads and other search paths are not checked."}
 
