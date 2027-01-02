@@ -204,7 +204,12 @@ def parse_windows_crash_events(xml_text, game_dir):
         result = {"available": True}
         if created is not None and created.get("SystemTime"):
             result["timeUtc"] = created.get("SystemTime")
-        for key in ("AppVersion", "ModuleName", "ModuleVersion", "ExceptionCode", "FaultingOffset"):
+        record_id = event.find(f"./{namespace}System/{namespace}EventRecordID")
+        if record_id is not None and record_id.text and re.fullmatch(r"[0-9]{1,20}", record_id.text):
+            result["eventRecordId"] = int(record_id.text)
+        for key in ("AppVersion", "ModuleName", "ModuleVersion", "ExceptionCode", "FaultingOffset",
+                    "ProcessId", "ProcessCreationTime", "IntegratorReportId", "AppTimeStamp",
+                    "ModuleTimeStamp"):
             value = values.get(key)
             if value and re.fullmatch(r"[A-Za-z0-9_.+-]{1,80}", value):
                 result[key[0].lower() + key[1:]] = value

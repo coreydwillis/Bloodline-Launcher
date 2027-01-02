@@ -117,14 +117,24 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertEqual(rep["suiConfig"]["settings"]["sui.width"], 1920)
 
     def test_windows_crash_event_is_redacted_and_matches_game(self):
-        xml = '''<Events xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><Event><System><TimeCreated SystemTime="2027-01-02T01:02:03.000Z" /></System>
+        xml = '''<Events xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><Event><System><EventRecordID>231553</EventRecordID><TimeCreated SystemTime="2027-01-02T01:02:03.000Z" /></System>
           <EventData><Data Name="AppName">Bloodline.exe</Data><Data Name="AppVersion">1.0.0.0</Data>
           <Data Name="ModuleName">dinput8.dll</Data><Data Name="ExceptionCode">0xc0000005</Data>
-          <Data Name="FaultingOffset">0x00001234</Data><Data Name="Path">C:\\Users\\Secret\\Bloodline.exe</Data></EventData></Event>
+          <Data Name="FaultingOffset">0x00001234</Data><Data Name="ProcessId">0x8e68</Data>
+          <Data Name="ProcessCreationTime">0x1dd9a81dbf238b1</Data>
+          <Data Name="IntegratorReportId">3fbaa7e1-dcac-4404-a53b-9d166b4281ef</Data>
+          <Data Name="AppTimeStamp">42e53653</Data><Data Name="ModuleTimeStamp">42e53653</Data>
+          <Data Name="Path">C:\\Users\\Secret\\Bloodline.exe</Data></EventData></Event>
           <Event><EventData><Data Name="AppName">Other.exe</Data></EventData></Event></Events>'''
         result = runtime_inspect.parse_windows_crash_events(xml, self.game)
         self.assertEqual(result["exceptionCode"], "0xc0000005")
         self.assertEqual(result["faultingOffset"], "0x00001234")
+        self.assertEqual(result["eventRecordId"], 231553)
+        self.assertEqual(result["processId"], "0x8e68")
+        self.assertEqual(result["processCreationTime"], "0x1dd9a81dbf238b1")
+        self.assertEqual(result["integratorReportId"], "3fbaa7e1-dcac-4404-a53b-9d166b4281ef")
+        self.assertEqual(result["appTimeStamp"], "42e53653")
+        self.assertEqual(result["moduleTimeStamp"], "42e53653")
         self.assertNotIn(str(self.root), json.dumps(result))
         self.assertNotIn("Secret", json.dumps(result))
 
@@ -133,7 +143,7 @@ class RuntimeInspectTests(unittest.TestCase):
           <Data Name="AppName">Bloodline.exe</Data><Data Name="AppPath">C:\\Other\\Bloodline.exe</Data>
           <Data Name="ModuleName">other.dll</Data></EventData></Event>'''
         expected = str((self.game / "Bloodline.exe").resolve())
-        matching = f'''<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System>
+        matching = f'''<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><EventRecordID>42</EventRecordID>
           <TimeCreated SystemTime="2027-01-02T01:02:03.000Z" /></System><EventData>
           <Data Name="AppName">Bloodline.exe</Data><Data Name="AppPath">{expected}</Data>
           <Data Name="ModuleName">dinput8.dll</Data><Data Name="ExceptionCode">0xc0000005</Data>
