@@ -15,7 +15,9 @@ SUI_DLL_SHA256 = "475865a8396856802e1bedee528486fbc88d0abc3d9aa35d2cd6bf47dc647b
 SUI_INI_SHA256 = "4225caaafeb3eaefa6f0680de7fd2b5dff9b66583673c0160533299099b9addf"
 POLISH_EXE_SHA256 = "d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6"
 PORTABLE_SOURCE = "cff765d67da3bcd66254a170c711d49001eb1fd7"
-PORTABLE_PATCH = "6f0142a9f3b3929812f0f4346fe7120d0e1e77caf22b95cdf9b3fc9a4a86b774"
+PORTABLE_PATCH = "d5fb027d4caed7deedb4898c5c551a822515fc4d101ba7735302c75e3719d5be"
+PORTABLE_PATCHES = {PORTABLE_PATCH,
+                    "6f0142a9f3b3929812f0f4346fe7120d0e1e77caf22b95cdf9b3fc9a4a86b774"}
 
 
 def is_sha256(value):
@@ -186,7 +188,7 @@ def read_record(game_dir, data_dir):
             or not is_sha256(metadata.get("iniSha256"))
             or (metadata["version"] == 1 and metadata["dllSha256"] != SUI_DLL_SHA256)
             or (metadata["version"] == 2 and
-                (metadata.get("patchSha256") != PORTABLE_PATCH or
+                (metadata.get("patchSha256") not in PORTABLE_PATCHES or
                  not is_sha256(metadata.get("bloodlineIniSha256"))))):
         raise ValueError("The managed fix record is invalid.")
     return game, record, metadata

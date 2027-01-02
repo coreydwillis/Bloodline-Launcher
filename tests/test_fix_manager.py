@@ -86,6 +86,15 @@ class FixManagerTests(unittest.TestCase):
         self.assertFalse((self.game / "Bloodline.ini").exists())
         self.assertFalse((self.game / "dinput8.dll").exists())
 
+    def test_previous_portable_patch_record_remains_removable(self):
+        self.portable_fixture()
+        record = fix_manager.record_path(self.game, self.data)
+        metadata = json.loads(record.read_text(encoding="utf-8"))
+        metadata["patchSha256"] = "6f0142a9f3b3929812f0f4346fe7120d0e1e77caf22b95cdf9b3fc9a4a86b774"
+        fix_manager.write_record(record, metadata)
+        self.assertEqual(fix_manager.status(self.game, self.data), "portable")
+        fix_manager.uninstall(self.game, self.data)
+
     def test_portable_changed_path_config_is_preserved(self):
         self.portable_fixture()
         path = self.game / "Bloodline.ini"

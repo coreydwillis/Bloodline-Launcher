@@ -19,6 +19,8 @@ class SuiSourceTests(unittest.TestCase):
         for name, expected in manifest["files"].items():
             data = (source / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(hashlib.sha256(data).hexdigest(), expected, name)
+        config = (source / "Release/dinput8.ini").read_text(encoding="ascii")
+        self.assertRegex(config, r"(?m)^FixCameraRotationSpeed\s*=\s*1\s*$")
         self.assertFalse(any(p.suffix.lower() in {".png", ".dll", ".pdb", ".exe"}
                              for p in source.rglob("*")))
 

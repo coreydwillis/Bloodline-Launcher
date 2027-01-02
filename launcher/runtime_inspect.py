@@ -3,8 +3,10 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import struct
 import tempfile
+import xml.etree.ElementTree as ET
 
 if __package__:
     from . import fix_manager, save_backup, sui_config
@@ -102,7 +104,7 @@ def inspect_path_config(game_dir):
     if not section:
         return {"present": True, "valid": False, "reason": "missing_paths_section"}
     body = section.group("body")
-    resolved_root = str(root.resolve()).rstrip("\\/").casefold()
+    resolved_root = root.resolve()
     info = {"present": True, "valid": True}
     for key in ("WORK_DIR", "RUN_DIR"):
         m = re.search(r"(?im)^[ \t]*" + key + r"[ \t]*=[ \t]*([^\r\n]*?)\r?$", body)
@@ -110,8 +112,11 @@ def inspect_path_config(game_dir):
             info[key] = "missing"
             info["valid"] = False
         else:
-            val = m.group(1).strip().rstrip("\\/").casefold()
-            info[key] = "matches_game_dir" if val == resolved_root else "mismatch"
+            try:
+                matches = Path(m.group(1).strip()).resolve() == resolved_root
+            except (OSError, RuntimeError):
+                matches = False
+            info[key] = "matches_game_dir" if matches else "mismatch"
     return info
 
 
@@ -151,6 +156,53 @@ def inspect_sui_config(game_dir):
         return {"present": True, "valid": False, "dllPresent": dll_present}
 
 
+def inspect_windows_crash(game_dir):
+    """Read recent Application Error entries for Bloodline without returning local paths."""
+    if os.name != "nt":
+        return {"available": False, "reason": "windows_only"}
+    system_root = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    wevtutil = system_root / "System32" / "wevtutil.exe"
+    if not wevtutil.is_file():
+        return {"available": False, "reason": "event_log_unavailable"}
+    try:
+        result = subprocess.run(
+            [str(wevtutil), "qe", "Application",
+             "/q:*[System[(EventID=1000)]]", "/c:128", "/rd:true", "/f:xml"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
+        if result.returncode or len(result.stdout) > 2_000_000:
+            return {"available": False, "reason": "event_log_unavailable"}
+        root = ET.fromstring(result.stdout)
+    except (OSError, subprocess.SubprocessError, ET.ParseError):
+        return {"available": False, "reason": "event_log_unavailable"}
+
+    return parse_windows_crash_events(result.stdout, game_dir)
+
+
+def parse_windows_crash_events(xml_text, game_dir):
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return {"available": False, "reason": "event_log_unavailable"}
+    namespace = root.tag.partition("}")[0] + "}" if "}" in root.tag else ""
+    executable = (Path(game_dir) / "Bloodline.exe").name.casefold()
+    for event in root.findall(f"{namespace}Event"):
+        values = {node.get("Name"): node.text or ""
+                  for node in event.findall(f"./{namespace}EventData/{namespace}Data") if node.get("Name")}
+        if Path(values.get("AppName", "")).name.casefold() != executable:
+            continue
+        created = event.find(f"./{namespace}System/{namespace}TimeCreated")
+        result = {"available": True}
+        if created is not None and created.get("SystemTime"):
+            result["timeUtc"] = created.get("SystemTime")
+        for key in ("AppVersion", "ModuleName", "ModuleVersion", "ExceptionCode", "FaultingOffset"):
+            value = values.get(key)
+            if value and re.fullmatch(r"[A-Za-z0-9_.+-]{1,80}", value):
+                result[key[0].lower() + key[1:]] = value
+        return result
+    return {"available": True, "found": False}
+
+
 def inspect(game_dir):
     root = save_backup.game_root(game_dir)
     windows = Path(os.environ.get("SystemRoot", r"C:\Windows"))
@@ -184,6 +236,7 @@ def inspect(game_dir):
             "files": files, "visualCppX86Missing": missing_x86_vc_runtime(root),
             "pathConfig": inspect_path_config(root),
             "suiConfig": inspect_sui_config(root),
+            "windowsCrash": inspect_windows_crash(root),
             "gameData": {
                 name: (root / name).exists() for name in ("Save", "Default.cfe", "system.cfg")
             }, "limitations": "Static imports only. Runtime DLL loads and other search paths are not checked."}

@@ -79,10 +79,8 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertEqual(rep["suiConfig"], {"present": False, "dllPresent": False})
 
         # Matching Bloodline.ini
-        (self.game / "Bloodline.ini").write_text(
-            f"[PATHS]\r\nWORK_DIR={self.game}\r\nRUN_DIR={self.game}\r\n",
-            encoding="ascii",
-        )
+        (self.game / "Bloodline.ini").write_bytes(
+            f"[PATHS]\r\nWORK_DIR={self.game}\r\nRUN_DIR={self.game}\r\n".encode("ascii"))
         rep = runtime_inspect.inspect(self.game)
         self.assertEqual(rep["pathConfig"], {
             "present": True, "valid": True,
@@ -91,38 +89,44 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertNotIn(str(self.root), json.dumps(rep))
 
         # Mismatched WORK_DIR must still redact raw paths
-        (self.game / "Bloodline.ini").write_text(
-            f"[PATHS]\r\nWORK_DIR={self.root / 'other'}\r\nRUN_DIR={self.game}\r\n",
-            encoding="ascii",
-        )
+        (self.game / "Bloodline.ini").write_bytes(
+            f"[PATHS]\r\nWORK_DIR={self.root / 'other'}\r\nRUN_DIR={self.game}\r\n".encode("ascii"))
         rep = runtime_inspect.inspect(self.game)
         self.assertEqual(rep["pathConfig"]["WORK_DIR"], "mismatch")
         self.assertEqual(rep["pathConfig"]["RUN_DIR"], "matches_game_dir")
         self.assertNotIn(str(self.root), json.dumps(rep))
 
         # Missing RUN_DIR marks pathConfig invalid while preserving per-key status
-        (self.game / "Bloodline.ini").write_text(
-            f"[PATHS]\r\nWORK_DIR={self.game}\r\n",
-            encoding="ascii",
-        )
+        (self.game / "Bloodline.ini").write_bytes(
+            f"[PATHS]\r\nWORK_DIR={self.game}\r\n".encode("ascii"))
         rep = runtime_inspect.inspect(self.game)
         self.assertFalse(rep["pathConfig"]["valid"])
         self.assertEqual(rep["pathConfig"]["RUN_DIR"], "missing")
 
         # Valid dinput8.ini still parses when dinput8.dll is absent
-        (self.game / "dinput8.ini").write_text(
-            "[MAIN]\r\n"
-            "Width=1920\r\nHeight=1080\r\n"
-            "SuppressChangeDisplaySettings=1\r\nTryFixGarbageFolderCreation=1\r\n"
-            "FixCameraRotationSpeed=1\r\nAllowAltTab=1\r\nCacheResourceLoading=1\r\n"
-            "Gamma=1\r\nMouseSensitivity=1\r\n",
-            encoding="ascii",
-        )
+        (self.game / "dinput8.ini").write_bytes(
+            ("[MAIN]\r\n"
+             "Width=1920\r\nHeight=1080\r\n"
+             "SuppressChangeDisplaySettings=1\r\nTryFixGarbageFolderCreation=1\r\n"
+             "FixCameraRotationSpeed=0\r\nAllowAltTab=1\r\nCacheResourceLoading=1\r\n"
+             "Gamma=1\r\nMouseSensitivity=1\r\n").encode("ascii"))
         rep = runtime_inspect.inspect(self.game)
         self.assertTrue(rep["suiConfig"]["present"])
         self.assertTrue(rep["suiConfig"]["valid"])
         self.assertFalse(rep["suiConfig"]["dllPresent"])
         self.assertEqual(rep["suiConfig"]["settings"]["sui.width"], 1920)
+
+    def test_windows_crash_event_is_redacted_and_matches_game(self):
+        xml = '''<Events xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><Event><System><TimeCreated SystemTime="2027-01-02T01:02:03.000Z" /></System>
+          <EventData><Data Name="AppName">Bloodline.exe</Data><Data Name="AppVersion">1.0.0.0</Data>
+          <Data Name="ModuleName">dinput8.dll</Data><Data Name="ExceptionCode">0xc0000005</Data>
+          <Data Name="FaultingOffset">0x00001234</Data><Data Name="Path">C:\\Users\\Secret\\Bloodline.exe</Data></EventData></Event>
+          <Event><EventData><Data Name="AppName">Other.exe</Data></EventData></Event></Events>'''
+        result = runtime_inspect.parse_windows_crash_events(xml, self.game)
+        self.assertEqual(result["exceptionCode"], "0xc0000005")
+        self.assertEqual(result["faultingOffset"], "0x00001234")
+        self.assertNotIn(str(self.root), json.dumps(result))
+        self.assertNotIn("Secret", json.dumps(result))
 
 
 if __name__ == "__main__":
