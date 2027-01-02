@@ -128,6 +128,21 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertNotIn(str(self.root), json.dumps(result))
         self.assertNotIn("Secret", json.dumps(result))
 
+    def test_windows_crash_parser_accepts_wevtutil_concatenated_events_and_matches_path(self):
+        other = '''<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><EventData>
+          <Data Name="AppName">Bloodline.exe</Data><Data Name="AppPath">C:\\Other\\Bloodline.exe</Data>
+          <Data Name="ModuleName">other.dll</Data></EventData></Event>'''
+        expected = str((self.game / "Bloodline.exe").resolve())
+        matching = f'''<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System>
+          <TimeCreated SystemTime="2027-01-02T01:02:03.000Z" /></System><EventData>
+          <Data Name="AppName">Bloodline.exe</Data><Data Name="AppPath">{expected}</Data>
+          <Data Name="ModuleName">dinput8.dll</Data><Data Name="ExceptionCode">0xc0000005</Data>
+          <Data Name="FaultingOffset">0x00001234</Data></EventData></Event>'''
+        result = runtime_inspect.parse_windows_crash_events(other + matching, self.game)
+        self.assertTrue(result["available"])
+        self.assertEqual(result["moduleName"], "dinput8.dll")
+        self.assertEqual(result["exceptionCode"], "0xc0000005")
+
 
 if __name__ == "__main__":
     unittest.main()

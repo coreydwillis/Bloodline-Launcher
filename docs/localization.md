@@ -4,7 +4,9 @@ The Language page can preview, install and restore the text files from the suppl
 
 The text set includes the menu resources such as `menu100.txt`, `menu120.txt`, and `menu130.txt`, so the overlay translates menu labels as well as item descriptions and dialogue subtitles. It does not install the separate texture, map, music, or English-dubbing folders. The local Polish-executable install accepted all 185 files, showed the English main menu after installation, and passed a second preview with zero remaining changes. Originals are journaled for restore.
 
-The overlay targets the Polish release for which the translation author reported playtesting. Czech and Russian compatibility is unverified. The launcher checks the source fingerprint and the inspected Polish executable before applying the overlay. Use a disposable Polish installation for initial testing and close the game before changes.
+The Language page keeps the original Polish text available. **Restore original text** was tested and restored the Polish menu (`Nowa gra`, `Wczytaj grę`, `Opcje`, `Sterowanie`, `Twórcy`, `Wyjście`). **Install English text** was then tested and restored the English menu (`New Game`, `Load Game`, `Options`, `Controls`, `Credits`, `Exit`). This switch is supported on the verified Polish executable. Support for Russian and Czech game releases remains unverified, and this overlay does not add a Polish translation to those releases.
+
+The overlay targets the Polish release for which the translation author reported playtesting. Czech and Russian compatibility is unverified. The launcher checks the source fingerprint and the inspected Polish executable before applying the overlay. Close the game before changing text.
 
 ## Evidence
 

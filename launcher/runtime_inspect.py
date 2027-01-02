@@ -172,7 +172,6 @@ def inspect_windows_crash(game_dir):
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
         if result.returncode or len(result.stdout) > 2_000_000:
             return {"available": False, "reason": "event_log_unavailable"}
-        root = ET.fromstring(result.stdout)
     except (OSError, subprocess.SubprocessError, ET.ParseError):
         return {"available": False, "reason": "event_log_unavailable"}
 
@@ -183,13 +182,23 @@ def parse_windows_crash_events(xml_text, game_dir):
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
-        return {"available": False, "reason": "event_log_unavailable"}
+        # wevtutil emits one XML document per event with no enclosing root.
+        namespace_uri = "http://schemas.microsoft.com/win/2004/08/events/event"
+        try:
+            root = ET.fromstring(f'<Events xmlns="{namespace_uri}">' + xml_text + "</Events>")
+        except ET.ParseError:
+            return {"available": False, "reason": "event_log_unavailable"}
     namespace = root.tag.partition("}")[0] + "}" if "}" in root.tag else ""
     executable = (Path(game_dir) / "Bloodline.exe").name.casefold()
-    for event in root.findall(f"{namespace}Event"):
+    events = [root] if root.tag == f"{namespace}Event" else root.findall(f"{namespace}Event")
+    expected_path = str((Path(game_dir) / "Bloodline.exe").resolve()).casefold()
+    for event in events:
         values = {node.get("Name"): node.text or ""
                   for node in event.findall(f"./{namespace}EventData/{namespace}Data") if node.get("Name")}
         if Path(values.get("AppName", "")).name.casefold() != executable:
+            continue
+        app_path = values.get("AppPath")
+        if app_path and str(Path(app_path).resolve()).casefold() != expected_path:
             continue
         created = event.find(f"./{namespace}System/{namespace}TimeCreated")
         result = {"available": True}

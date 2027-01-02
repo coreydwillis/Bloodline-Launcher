@@ -18,11 +18,15 @@ Project discussion is tracked in [roadmap issue #1](https://github.com/coreydwil
 
 The Language page previews and installs the supplied [English text overlay](docs/localization.md) with backup and recovery. It leaves voices, maps and textures untouched.
 
+See the [English patch inventory](docs/english-patch-inventory.md) for per-file details and the [multi-edition profile investigation](docs/multi-edition-profiles.md) for the proposed way to combine assets from different releases while preserving a restorable base install.
+
 The Saves page supports local [save and configuration snapshots](docs/saves.md).
 
 The Audio page can install the supplied [quieter-music patch](docs/audio.md) with backup and recovery. It excludes the separate dubbing files.
 
 Use **Check installation** on the Game page for [local diagnostics](docs/diagnostics.md).
+
+See the [beta 10 release notes](docs/release-notes-beta10.md) for the Windows crash-event parser fix and test scope.
 
 An isolated Polish test copy has been prepared locally. A [portable Sui build](docs/playtest.md) provides game-local path configuration for extracted copies. Its runtime behavior remains under test.
 
