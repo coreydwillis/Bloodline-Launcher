@@ -227,7 +227,10 @@ def parse_windows_crash_events(xml_text, game_dir):
             if value and re.fullmatch(r"[A-Za-z0-9_.+-]{1,80}", value):
                 result[key[0].lower() + key[1:]] = value
         crash_records.append((result, values))
+    latest_result = None
     for result, values in crash_records:
+        if latest_result is None:
+            latest_result = result
         report_id = values.get("IntegratorReportId", "")
         wer_record = wer_records.get(report_id.casefold()) if report_id else None
         if wer_record:
@@ -239,7 +242,9 @@ def parse_windows_crash_events(xml_text, game_dir):
                 value = wer_values.get(key)
                 if value and re.fullmatch(r"[A-Za-z0-9_.+-]{1,80}", value):
                     result["wer" + key] = value
-        return result
+            return result
+    if latest_result is not None:
+        return latest_result
     return {"available": True, "found": False}
 
 

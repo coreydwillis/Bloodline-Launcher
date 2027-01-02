@@ -11,3 +11,6 @@ The report checks the game folder and the appropriate Windows system folder. Win
 ```powershell
 py -3 tools/Inspect-GameRuntime.py 'C:\path\to\Bloodline'
 ```
+# Windows crash event selection
+
+When several recent Bloodline crashes are present, diagnostics prefer the newest Application Error event that has a matching Windows Error Reporting record. If no crash has a matching WER record yet, the newest Application Error event is reported. This accounts for WER details arriving after the initial crash event.

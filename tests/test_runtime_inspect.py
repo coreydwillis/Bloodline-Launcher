@@ -179,6 +179,29 @@ class RuntimeInspectTests(unittest.TestCase):
         self.assertEqual(result["werReportStatus"], "268435456")
         self.assertNotIn("Secret", json.dumps(result))
 
+    def test_windows_crash_parser_prefers_correlated_event_over_newer_unmatched_event(self):
+        ns = "http://schemas.microsoft.com/win/2004/08/events/event"
+        newer = f'''<Event xmlns="{ns}"><System><EventID>1000</EventID>
+          <EventRecordID>20</EventRecordID><TimeCreated SystemTime="2027-01-02T02:00:00Z" />
+          </System><EventData><Data Name="AppName">Bloodline.exe</Data>
+          <Data Name="AppPath">{self.game / 'Bloodline.exe'}</Data>
+          <Data Name="ModuleName">KERNELBASE.dll</Data>
+          <Data Name="IntegratorReportId">pending-report</Data></EventData></Event>'''
+        older = f'''<Event xmlns="{ns}"><System><EventID>1000</EventID>
+          <EventRecordID>10</EventRecordID><TimeCreated SystemTime="2027-01-02T01:00:00Z" />
+          </System><EventData><Data Name="AppName">Bloodline.exe</Data>
+          <Data Name="AppPath">{self.game / 'Bloodline.exe'}</Data>
+          <Data Name="ModuleName">Bloodline.exe</Data>
+          <Data Name="IntegratorReportId">completed-report</Data></EventData></Event>'''
+        wer = f'''<Event xmlns="{ns}"><System><Provider Name="Windows Error Reporting" />
+          <EventID>1001</EventID><EventRecordID>11</EventRecordID></System><EventData>
+          <Data Name="EventName">APPCRASH</Data>
+          <Data Name="ReportId">completed-report</Data></EventData></Event>'''
+        result = runtime_inspect.parse_windows_crash_events(newer + older + wer, self.game)
+        self.assertEqual(result["eventRecordId"], 10)
+        self.assertEqual(result["moduleName"], "Bloodline.exe")
+        self.assertEqual(result["werEventName"], "APPCRASH")
+
 
 if __name__ == "__main__":
     unittest.main()
