@@ -101,6 +101,46 @@ def compatibility_preference(request):
         return fix_manager.record_path(Path(game), data).with_suffix(".disabled.json")
 
 
+OPTIONAL_COMPATIBILITY_FIXES = (
+    "sui.suppress_resolution", "sui.fix_mouse", "sui.alt_tab", "sui.cache",
+)
+
+
+def compatibility_mode_path(request):
+    game, data = request.get("gameDir"), request.get("dataDir")
+    if game and data:
+        return fix_manager.record_path(Path(game), data).with_suffix(".mode.json")
+
+
+def apply_all_fixes(request):
+    path = compatibility_mode_path(request)
+    if path and path.is_file() and not path.is_symlink():
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(value, dict) and isinstance(value.get("applyAll"), bool):
+                return value["applyAll"]
+        except (OSError, ValueError):
+            pass
+    game = request.get("gameDir")
+    status = fix_manager.status(game, request.get("dataDir"))
+    if status == "unverified":
+        return False
+    if status in ("pinned", "portable"):
+        try:
+            _, _, values, _ = sui_config.load(game)
+            return all(values[key] for key in OPTIONAL_COMPATIBILITY_FIXES)
+        except (ValueError, OSError, TypeError):
+            return False
+    return True
+
+
+def save_apply_all_fixes(request, enabled):
+    path = compatibility_mode_path(request)
+    if path is None:
+        raise ValueError("Select a game folder first.")
+    fix_manager.write_record(path, {"applyAll": enabled})
+
+
 def compatibility_state(request):
     game, data = request.get("gameDir"), request.get("dataDir")
     preference = compatibility_preference(request)
@@ -127,6 +167,10 @@ def activate_compatibility(request):
         if fix_manager.status(game, data) == "portable":
             saved["sui.fix_paths"] = True
         sui_config.update_many(game, data, saved)
+    if apply_all_fixes(request):
+        sui_config.update_many(game, data,
+                               {key: True for key in OPTIONAL_COMPATIBILITY_FIXES}
+                               | {"sui.fix_paths": True})
     if preference:
         preference.unlink(missing_ok=True)
 
@@ -192,8 +236,16 @@ def handle(hook, request, progress=None):
             values = {key: value for key, value in sui_config.PRESETS["defaults"].items() if key in keys}
         if "install.iso_source" in keys:
             values["install.iso_source"] = selected_media(request.get("dataDir"))
-        if "sui.enabled" in keys:
-            _, _, values["sui.enabled"] = compatibility_state(request)
+        if "sui.enabled" in keys or any(key in keys for key in OPTIONAL_COMPATIBILITY_FIXES):
+            _, _, layer_enabled = compatibility_state(request)
+            if "sui.enabled" in keys:
+                values["sui.enabled"] = layer_enabled
+            if not layer_enabled:
+                for key in OPTIONAL_COMPATIBILITY_FIXES:
+                    if key in keys:
+                        values[key] = False
+        if "sui.apply_all" in keys:
+            values["sui.apply_all"] = apply_all_fixes(request)
         if "sui.display_size" in keys:
             dims = values.get("sui.width", 1920), values.get("sui.height", 1080)
             values["sui.display_size"] = "{}x{}".format(*dims) if dims in sui_config.DISPLAY_SIZES else "custom"
@@ -227,6 +279,21 @@ def handle(hook, request, progress=None):
                         fix_manager.uninstall(game, data)
                     fix_manager.write_record(compatibility_preference(request), saved)
                 return response({"applied": True, "needsRestart": True, "refreshSettings": True})
+            if key == "sui.apply_all":
+                if not isinstance(value, bool):
+                    raise ValueError("Expected an on or off value.")
+                supported, status, _ = compatibility_state(request)
+                if not supported:
+                    raise ValueError("Apply all fixes requires the verified Polish executable and bundled compatibility package.")
+                if value:
+                    if status == "missing":
+                        activate_compatibility(request)
+                    require_verified_sui(request)
+                    sui_config.update_many(request.get("gameDir"), request.get("dataDir"),
+                                           {key: True for key in OPTIONAL_COMPATIBILITY_FIXES}
+                                           | {"sui.fix_paths": True})
+                save_apply_all_fixes(request, value)
+                return response({"applied": True, "needsRestart": value, "refreshSettings": True})
             if key == "sui.display_size" and value == "custom":
                 return response({"applied": True, "needsRestart": False})
             if key == "sui.display_size" and value not in {"{}x{}".format(*size) for size in sui_config.DISPLAY_SIZES}:
@@ -236,6 +303,8 @@ def handle(hook, request, progress=None):
                 if supported and enabled and status == "missing":
                     activate_compatibility(request)
             require_verified_sui(request)
+            if key in OPTIONAL_COMPATIBILITY_FIXES and apply_all_fixes(request):
+                raise ValueError("Turn off Apply all bundled fixes before changing individual fixes.")
             if key == "sui.display_size":
                 width, height = map(int, value.split("x"))
                 sui_config.update_many(request.get("gameDir"), request.get("dataDir"),
@@ -298,6 +367,8 @@ def handle(hook, request, progress=None):
                 message = "Interrupted fix operation recovered. Configuration was backed up."
             elif action in ("preset_widescreen", "preset_wide_16_10", "preset_ultrawide", "preset_classic", "preset_defaults"):
                 require_verified_sui(request)
+                if action == "preset_defaults" and apply_all_fixes(request):
+                    raise ValueError("Turn off Apply all bundled fixes before applying individual defaults.")
                 sui_config.apply_preset(request.get("gameDir"), request.get("dataDir"),
                                         action.removeprefix("preset_"))
                 message = "Compatibility preset applied. The previous configuration was backed up."
@@ -374,6 +445,18 @@ def handle(hook, request, progress=None):
             except (ValueError, OSError, TypeError) as exc:
                 message = str(exc) if isinstance(exc, ValueError) else "Could not update the managed compatibility files."
                 return error("compatibility_upgrade_failed", message)
+        if fix_status in ("pinned", "portable") and apply_all_fixes(request):
+            try:
+                _, _, values, _ = sui_config.load(exe.parent)
+                wanted = {key: True for key in OPTIONAL_COMPATIBILITY_FIXES}
+                if fix_status == "portable":
+                    wanted["sui.fix_paths"] = True
+                if any(values[key] != value for key, value in wanted.items()):
+                    game_process.require_stopped()
+                    sui_config.update_many(exe.parent, request.get("dataDir"), wanted)
+            except (ValueError, OSError, TypeError) as exc:
+                message = str(exc) if isinstance(exc, ValueError) else "Could not apply the selected compatibility fixes."
+                return error("compatibility_update_failed", message)
         if fix_status == "missing" and not ((pref := compatibility_preference(request)) and pref.exists()):
             warnings.append("Compatibility fixes are disabled. Use Compatibility to enable them for the verified edition.")
         elif fix_status == "unverified":

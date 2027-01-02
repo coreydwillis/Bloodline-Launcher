@@ -70,6 +70,7 @@ class SuiConfigTests(unittest.TestCase):
         pin.start()
         self.addCleanup(pin.stop)
         base = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
+        adapter.save_apply_all_fixes(base, False)
         result = adapter.handle("on_setting_changed", {
             **base, "hook": "on_setting_changed",
             "payload": {"settingKey": "sui.alt_tab", "value": False},

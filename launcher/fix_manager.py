@@ -15,8 +15,9 @@ SUI_DLL_SHA256 = "475865a8396856802e1bedee528486fbc88d0abc3d9aa35d2cd6bf47dc647b
 SUI_INI_SHA256 = "4225caaafeb3eaefa6f0680de7fd2b5dff9b66583673c0160533299099b9addf"
 POLISH_EXE_SHA256 = "d2ce3c0bb2b3efa69852ab0a0d237fd159f999cd24a5b71aa0aad4a5ba6781a6"
 PORTABLE_SOURCE = "cff765d67da3bcd66254a170c711d49001eb1fd7"
-PORTABLE_PATCH = "10d7733ed18c46b6eb8a481d1f88cf25f52b3fb87e9e731cf306c83727bfc73e"
+PORTABLE_PATCH = "8fe49e627478f77e1adad1bb9495f9ef36a811df22868c9e939226abe7f7d878"
 PORTABLE_PATCHES = {PORTABLE_PATCH,
+                    "10d7733ed18c46b6eb8a481d1f88cf25f52b3fb87e9e731cf306c83727bfc73e",
                     "d5fb027d4caed7deedb4898c5c551a822515fc4d101ba7735302c75e3719d5be",
                     "6f0142a9f3b3929812f0f4346fe7120d0e1e77caf22b95cdf9b3fc9a4a86b774"}
 
@@ -189,6 +190,7 @@ def adopt_exact_portable(game_dir, source_dir, data_dir):
     record = record_path(game, data_dir)
     if record.exists() or record.is_symlink():
         return False
+    created_record = False
     try:
         manifest = json.loads((source / "portable-build.json").read_text(encoding="utf-8"))
         dll, ini, path_ini = (game / "dinput8.dll", game / "dinput8.ini", game / "Bloodline.ini")
@@ -205,9 +207,11 @@ def adopt_exact_portable(game_dir, source_dir, data_dir):
         if any(not path.is_file() or path.is_symlink() for path in (dll, ini, path_ini)):
             return False
         if (digest(dll.read_bytes()) != manifest["dllSha256"]
-                or digest(ini.read_bytes().replace(b"\r\n", b"\n")) != SUI_INI_SHA256
                 or path_ini.read_bytes() != portable_path_config(game)):
             return False
+        # The DLL and path shim must be exact. The INI is user-editable, so
+        # validate its known settings and record its current bytes instead of
+        # rejecting legitimate launcher-managed settings changes.
         sui_config.load(game)
         metadata = {"version": 2, "game": str(game), "state": "installed",
                     "dllSha256": digest(dll.read_bytes()),
@@ -216,12 +220,13 @@ def adopt_exact_portable(game_dir, source_dir, data_dir):
                     "bloodlineIniSha256": digest(path_ini.read_bytes())}
         record.parent.mkdir(parents=True, exist_ok=True)
         create_file(record, json.dumps(metadata).encode("utf-8"))
+        created_record = True
         if status(game, data_dir) == "portable":
             return True
     except (OSError, ValueError, TypeError, KeyError):
         pass
     try:
-        if record.is_file() and not record.is_symlink():
+        if created_record and record.is_file() and not record.is_symlink():
             record.unlink()
     except OSError:
         pass

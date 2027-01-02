@@ -12,6 +12,8 @@ Windows launcher prototype with a Psylaunch manifest, a tested adapter and an in
 
 Follow the [development guide](docs/launcher.md) to check out Psylaunch and run `.\tools\Build-Launcher.ps1 -Run`. Select your installed game folder in Game. Use Compatibility to enable the integrated fixes and adjust settings. Close the game before making changes.
 
+The [Ollama workflow](docs/ollama-workflow.md) provides an optional local code-review worker for development.
+
 The integrated compatibility layer builds on [SuiMachine’s Bloodline-Sui-Fix](https://github.com/SuiMachine/Bloodline-Sui-Fix). It addresses the reported Explorer/taskbar issue and several path, display and input problems. The launcher verifies the Polish executable before enabling the fixes. Other editions remain unverified. See [credits](docs/credits.md).
 
 Project discussion is tracked in [roadmap issue #1](https://github.com/coreydwillis/coreydwillis.github.io/issues/1).

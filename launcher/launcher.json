@@ -7,7 +7,7 @@
     "eyebrowKey": "product.eyebrow",
     "subtitleKey": "product.subtitle",
     "appId": "io.github.coreydwillis.BloodlineLauncher",
-    "version": "0.1.0-beta.16",
+    "version": "0.1.0-beta.17",
     "repository": "coreydwillis/Bloodline-Launcher",
     "license": "UNLICENSED",
     "links": {
@@ -309,28 +309,6 @@
               }
             },
             {
-              "id": "suppress_resolution",
-              "type": "toggle",
-              "keywords": [
-                "display mode",
-                "desktop",
-                "fullscreen",
-                "resolution"
-              ],
-              "titleKey": "control.suppress_resolution.title",
-              "subtitleKey": "control.suppress_resolution.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.suppress_resolution",
-                "storage": "adapter_managed"
-              },
-              "enabledWhen": {
-                "setting": "compat_enabled",
-                "equals": true
-              }
-            },
-            {
               "id": "gamma",
               "keywords": [
                 "brightness",
@@ -435,29 +413,6 @@
           "titleKey": "section.controls",
           "controls": [
             {
-              "id": "fix_mouse",
-              "type": "toggle",
-              "keywords": [
-                "input",
-                "mouse",
-                "fps",
-                "frame rate",
-                "camera"
-              ],
-              "titleKey": "control.fix_mouse.title",
-              "subtitleKey": "control.fix_mouse.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.fix_mouse",
-                "storage": "adapter_managed"
-              },
-              "enabledWhen": {
-                "setting": "compat_enabled",
-                "equals": true
-              }
-            },
-            {
               "id": "sensitivity",
               "keywords": [
                 "mouse speed",
@@ -477,29 +432,10 @@
               "step": 5,
               "use": "std.controls.mouse_sensitivity",
               "enabledWhen": {
-                "setting": "compat_enabled",
-                "equals": true
-              }
-            },
-            {
-              "id": "alt_tab",
-              "type": "toggle",
-              "keywords": [
-                "focus",
-                "switch windows",
-                "alt tab"
-              ],
-              "titleKey": "control.alt_tab.title",
-              "subtitleKey": "control.alt_tab.subtitle",
-              "default": true,
-              "bind": {
-                "driver": "adapter",
-                "settingKey": "sui.alt_tab",
-                "storage": "adapter_managed"
-              },
-              "enabledWhen": {
-                "setting": "compat_enabled",
-                "equals": true
+                "all": [
+                  { "setting": "compat_enabled", "equals": true },
+                  { "setting": "fix_mouse", "equals": true }
+                ]
               }
             }
           ]
@@ -672,6 +608,112 @@
           "subtitleKey": "section.compat.help",
           "controls": [
             {
+              "id": "apply_all_fixes",
+              "type": "toggle",
+              "titleKey": "control.apply_all_fixes.title",
+              "subtitleKey": "control.apply_all_fixes.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.apply_all",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "setting": "compat_enabled",
+                "equals": true
+              }
+            },
+            {
+              "id": "required_path_fix",
+              "type": "info_row",
+              "titleKey": "control.required_path_fix.title",
+              "subtitleKey": "control.required_path_fix.subtitle"
+            },
+            {
+              "id": "safe_exit_fix",
+              "type": "info_row",
+              "titleKey": "control.safe_exit_fix.title",
+              "subtitleKey": "control.safe_exit_fix.subtitle"
+            },
+            {
+              "id": "camera_guard_fix",
+              "type": "info_row",
+              "titleKey": "control.camera_guard_fix.title",
+              "subtitleKey": "control.camera_guard_fix.subtitle"
+            },
+            {
+              "id": "window_creation_fix",
+              "type": "info_row",
+              "titleKey": "control.window_creation_fix.title",
+              "subtitleKey": "control.window_creation_fix.subtitle"
+            },
+            {
+              "id": "aspect_fix",
+              "type": "info_row",
+              "titleKey": "control.aspect_fix.title",
+              "subtitleKey": "control.aspect_fix.subtitle"
+            },
+            {
+              "id": "gamma_fix",
+              "type": "info_row",
+              "titleKey": "control.gamma_fix.title",
+              "subtitleKey": "control.gamma_fix.subtitle"
+            },
+            {
+              "id": "suppress_resolution",
+              "type": "toggle",
+              "titleKey": "control.suppress_resolution.title",
+              "subtitleKey": "control.suppress_resolution.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.suppress_resolution",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  { "setting": "compat_enabled", "equals": true },
+                  { "setting": "apply_all_fixes", "equals": false }
+                ]
+              }
+            },
+            {
+              "id": "fix_mouse",
+              "type": "toggle",
+              "titleKey": "control.fix_mouse.title",
+              "subtitleKey": "control.fix_mouse.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.fix_mouse",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  { "setting": "compat_enabled", "equals": true },
+                  { "setting": "apply_all_fixes", "equals": false }
+                ]
+              }
+            },
+            {
+              "id": "alt_tab",
+              "type": "toggle",
+              "titleKey": "control.alt_tab.title",
+              "subtitleKey": "control.alt_tab.subtitle",
+              "default": true,
+              "bind": {
+                "driver": "adapter",
+                "settingKey": "sui.alt_tab",
+                "storage": "adapter_managed"
+              },
+              "enabledWhen": {
+                "all": [
+                  { "setting": "compat_enabled", "equals": true },
+                  { "setting": "apply_all_fixes", "equals": false }
+                ]
+              }
+            },
+            {
               "id": "cache",
               "type": "toggle",
               "keywords": [
@@ -689,8 +731,10 @@
                 "storage": "adapter_managed"
               },
               "enabledWhen": {
-                "setting": "compat_enabled",
-                "equals": true
+                "all": [
+                  { "setting": "compat_enabled", "equals": true },
+                  { "setting": "apply_all_fixes", "equals": false }
+                ]
               }
             }
           ]
@@ -707,8 +751,10 @@
               "buttonLabelKey": "preset.apply",
               "actionId": "preset_defaults",
               "enabledWhen": {
-                "setting": "compat_enabled",
-                "equals": true
+                "all": [
+                  { "setting": "compat_enabled", "equals": true },
+                  { "setting": "apply_all_fixes", "equals": false }
+                ]
               }
             }
           ]

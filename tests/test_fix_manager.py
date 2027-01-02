@@ -146,6 +146,10 @@ class FixManagerTests(unittest.TestCase):
 
     def test_launch_plan_adopts_exact_bundled_portable_files_with_fresh_data(self):
         self.portable_fixture()
+        config = self.game / "dinput8.ini"
+        config.write_bytes(config.read_bytes().replace(
+            b"FixCameraRotationSpeed = 1", b"FixCameraRotationSpeed = 0"))
+        self.assertFalse(sui_config.load(self.game)[2]["sui.fix_mouse"])
         fix_manager.record_path(self.game, self.data).unlink()
         (self.data / "managed-fixes").rmdir()
         with patch.object(adapter, "bundled_portable_source", return_value=str(self.source)), \
@@ -156,8 +160,21 @@ class FixManagerTests(unittest.TestCase):
                 "protocolVersion": 1, "hook": "build_launch_plan", "platform": "windows",
                 "gameDir": str(self.game), "dataDir": str(self.data)})
             self.assertEqual(fix_manager.status(self.game, self.data), "portable")
+            self.assertFalse(sui_config.load(self.game)[2]["sui.fix_mouse"])
         self.assertTrue(result["ok"])
         self.assertEqual(result["result"]["preflightWarnings"], [])
+
+    def test_adoption_preserves_record_created_by_another_process(self):
+        self.portable_fixture()
+        record = fix_manager.record_path(self.game, self.data)
+        record.unlink()
+        def concurrent_create(path, data):
+            path.write_bytes(b"another process owns this record")
+            raise FileExistsError()
+        with patch.object(fix_manager, "create_file", side_effect=concurrent_create), \
+             patch.object(fix_manager, "SUI_INI_SHA256", fix_manager.digest(self.ini)):
+            self.assertFalse(fix_manager.adopt_exact_portable(self.game, self.source, self.data))
+        self.assertEqual(record.read_bytes(), b"another process owns this record")
 
     def test_launch_plan_does_not_adopt_modified_unverified_proxy(self):
         self.portable_fixture()
@@ -175,6 +192,59 @@ class FixManagerTests(unittest.TestCase):
                             for item in result["result"]["preflightWarnings"]))
         self.assertFalse(fix_manager.record_path(self.game, self.data).exists())
         self.assertEqual(proxy.read_bytes(), b"changed or unknown proxy")
+
+    def test_apply_all_mode_and_individual_fixes_stay_in_sync(self):
+        self.portable_fixture()
+        request = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
+        def change(key, value):
+            return adapter.handle("on_setting_changed", dict(request, hook="on_setting_changed",
+                payload={"settingKey": key, "value": value}))
+        with patch.object(adapter, "bundled_portable_source", return_value=str(self.source)), \
+             patch.object(adapter.game_process, "is_running", return_value=False):
+            self.assertTrue(adapter.apply_all_fixes(request))
+            self.assertFalse(change("sui.cache", False)["ok"])
+            self.assertTrue(change("sui.apply_all", False)["ok"])
+            self.assertTrue(change("sui.cache", False)["ok"])
+            self.assertFalse(adapter.apply_all_fixes(request))
+            self.assertFalse(sui_config.load(self.game)[2]["sui.cache"])
+            self.assertTrue(change("sui.apply_all", True)["ok"])
+            values = sui_config.load(self.game)[2]
+            self.assertTrue(all(values[key] for key in adapter.OPTIONAL_COMPATIBILITY_FIXES))
+            self.assertTrue(values["sui.fix_paths"])
+            self.assertTrue(adapter.apply_all_fixes(request))
+            sui_config.update(self.game, self.data, "sui.cache", False)
+            plan = adapter.handle("build_launch_plan", dict(request, hook="build_launch_plan", platform="windows"))
+            self.assertTrue(plan["ok"])
+            self.assertTrue(sui_config.load(self.game)[2]["sui.cache"])
+
+    def test_disabled_layer_shows_fixes_off_and_restores_manual_selection(self):
+        self.portable_fixture()
+        request = {"protocolVersion": 1, "gameDir": str(self.game), "dataDir": str(self.data)}
+        def change(key, value):
+            return adapter.handle("on_setting_changed", dict(request, hook="on_setting_changed",
+                payload={"settingKey": key, "value": value}))
+        def read():
+            return adapter.handle("read_settings", dict(request, hook="read_settings",
+                payload={"settingKeys": ["sui.enabled", "sui.apply_all", "sui.cache", "sui.fix_mouse"]}))["result"]["settings"]
+        with patch.object(adapter, "bundled_portable_source", return_value=str(self.source)), \
+             patch.object(adapter.game_process, "is_running", return_value=False), \
+             patch.object(fix_manager, "SUI_INI_SHA256", fix_manager.digest(self.ini)):
+            self.assertTrue(change("sui.apply_all", False)["ok"])
+            self.assertTrue(change("sui.cache", False)["ok"])
+            self.assertTrue(change("sui.enabled", False)["ok"])
+            self.assertFalse(read()["sui.fix_mouse"])
+            self.assertFalse(read()["sui.cache"])
+            self.assertTrue(change("sui.enabled", True)["ok"])
+            self.assertTrue(read()["sui.fix_mouse"])
+            self.assertFalse(read()["sui.cache"])
+            self.assertFalse(read()["sui.apply_all"])
+
+    def test_existing_individual_settings_default_to_manual_mode(self):
+        self.portable_fixture()
+        sui_config.update(self.game, self.data, "sui.fix_mouse", False)
+        request = {"gameDir": str(self.game), "dataDir": str(self.data)}
+        self.assertFalse(adapter.apply_all_fixes(request))
+        self.assertFalse(sui_config.load(self.game)[2]["sui.fix_mouse"])
 
     def test_portable_changed_path_config_is_preserved(self):
         self.portable_fixture()
@@ -207,6 +277,7 @@ class FixManagerTests(unittest.TestCase):
         result = adapter.handle("on_setting_changed", request)
         self.assertFalse(result["ok"])
         self.assertTrue(sui_config.load(self.game)[2]["sui.fix_paths"])
+        adapter.save_apply_all_fixes(request, False)
         sui_config.update(self.game, self.data, "sui.fix_paths", False)
         request.update(hook="build_launch_plan", platform="windows")
         result = adapter.handle("build_launch_plan", request)

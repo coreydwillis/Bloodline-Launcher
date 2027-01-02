@@ -37,7 +37,6 @@ index 7a8869d..8225523 100644
 +}
 
 diff --git a/dinput8/dinput8.cpp b/dinput8/dinput8.cpp
-index 602c576..a1bd9fa 100644
 --- a/dinput8/dinput8.cpp
 +++ b/dinput8/dinput8.cpp
 @@ -1,4 +1,6 @@
@@ -47,7 +46,22 @@ index 602c576..a1bd9fa 100644
  #include <detours.h>
  #include "FixPaths.h"
  #include "FixMouse.h"
-@@ -108,6 +110,8 @@ bool WINAPI DllMain(HMODULE hModule, DWORD fdwReason, LPVOID lpReserved)
+@@ -90,11 +92,12 @@
+ 		if (configReader.ReadBoolean("MAIN", "TryFixGarbageFolderCreation", false))
+ 			FixPaths::Install();
+ 		const bool allowAltTab = configReader.ReadBoolean("MAIN", "AllowAltTab", false);
+-		if (configReader.ReadBoolean("MAIN", "FixCameraRotationSpeed", false) || allowAltTab)
++		const bool fixMouse = configReader.ReadBoolean("MAIN", "FixCameraRotationSpeed", false);
++		if (fixMouse || allowAltTab)
+ 		{
+ 			FixMouse::Install(configReader.ReadFloat("MAIN", "MouseSensitivity", 1.0f),
+ 			                  allowAltTab,
+-			                  configReader.ReadBoolean("MAIN", "FixCameraRotationSpeedTrace", false));
++			                  configReader.ReadBoolean("MAIN", "FixCameraRotationSpeedTrace", false), fixMouse);
+ 		}
+ 		if (allowAltTab)
+ 			FixAltTab::Install();
+@@ -108,6 +111,8 @@
  		const float gammaValue = configReader.ReadFloat("MAIN", "Gamma", 1.0f);
  		FixGamma::Install(gammaValue > 0.0f ? gammaValue : 1.0f);
  		DetourTransactionCommit();
@@ -56,7 +70,54 @@ index 602c576..a1bd9fa 100644
  
  		//LoadLibary
  		if (SuiString_EndsWith(loadAdditionalDLLName, ".dll"))
-
+diff --git a/dinput8/FixMouse.h b/dinput8/FixMouse.h
+--- a/dinput8/FixMouse.h
++++ b/dinput8/FixMouse.h
+@@ -87,7 +87,8 @@
+     // 1.0 is used instead.
+     static bool Install(double sensitivity = 1.0,
+                          bool gateWhenUnfocused = true,
+-                         bool trace = false);
++                         bool trace = false,
++                         bool correctTiming = true);
+ 
+     FixMouse() = delete;   // static-only: no state, no instances
+ };
+diff --git a/dinput8/FixMouse.cpp b/dinput8/FixMouse.cpp
+--- a/dinput8/FixMouse.cpp
++++ b/dinput8/FixMouse.cpp
+@@ -57,6 +57,7 @@
+     // Whether the detour should zero the responses while the game process
+     // is not the foreground one (see the focus gate in the detour).
+     bool g_gateEnabled = true;
++    bool g_correctTiming = true;
+ 
+     // The game's internal root window: [0x6D1B6C] points at the root
+     // object whose +0 is the window handle that the game's old WndProc
+@@ -164,10 +165,11 @@
+ // ============================================================================
+ // FixMouse::Install
+ // ============================================================================
+-bool FixMouse::Install(double sensitivity, bool gateWhenUnfocused, bool trace)
++bool FixMouse::Install(double sensitivity, bool gateWhenUnfocused, bool trace, bool correctTiming)
+ {
+     g_sensitivity = min(max(sensitivity, 0.0001f), 5.f) * 0.1f;
+     g_gateEnabled  = gateWhenUnfocused;
++    g_correctTiming = correctTiming;
+     g_traceEnabled = trace;
+ 
+     if (TrueMouseUpdate)
+@@ -354,6 +356,10 @@
+         }
+     }
+ 
++    // Alt+Tab can use the focus gate while retaining the original mouse timing.
++    if (!g_correctTiming)
++        return;
++
+     // NOTE on the "click death" bug (mouse device unacquired by a click in
+     // the game window, never recovered by the game): resolved by the root
+     // promotion above — a click moved the foreground onto the visible
 diff --git a/dinput8/BloodlineSafeExit.h b/dinput8/BloodlineSafeExit.h
 new file mode 100644
 index 0000000..0000000

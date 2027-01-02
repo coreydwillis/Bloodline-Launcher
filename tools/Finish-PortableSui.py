@@ -12,7 +12,7 @@ sha = lambda data: hashlib.sha256(data).hexdigest()
 commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
 if commit != "cff765d67da3bcd66254a170c711d49001eb1fd7":
     raise SystemExit("Unexpected Sui revision.")
-if sha(patch) != "10d7733ed18c46b6eb8a481d1f88cf25f52b3fb87e9e731cf306c83727bfc73e":
+if sha(patch) != "8fe49e627478f77e1adad1bb9495f9ef36a811df22868c9e939226abe7f7d878":
     raise SystemExit("Unexpected portable patch.")
 ini = (source / "Release" / "dinput8.ini").read_bytes()
 if sha(ini.replace(b"\r\n", b"\n")) != "4225caaafeb3eaefa6f0680de7fd2b5dff9b66583673c0160533299099b9addf":
